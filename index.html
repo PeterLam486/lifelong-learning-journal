@@ -1,0 +1,2387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lifelong Learning Journal</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Spline+Sans+Mono:wght@400;500&family=Spline+Sans:wght@400;500;600;700&display=swap');
+  :root{
+    --bg:#fffced;--bg2:#fff8df;--card:#ffffff;--card2:#fffdf3;
+    --ink:#2c2618;--dim:#6b6249;--faint:#9a9176;--line:#eadfae;--line2:#e0d39a;
+    --amber:#e0a458;--green:#86ab6c;--violet:#a392c9;--blue:#6fa3bd;--rose:#cf7e63;
+    --ach:#5a8a3c;--prob:#c0552f;--less:#6f5bb0;--act:#2f7fa8;
+    --radius:16px;
+    /* tint fills picked from the bright top band */
+    --tint-peach:#fff1e0;--tint-pink:#ffe6ec;--tint-peri:#e9edff;--tint-mint:#e2f6ee;--tint-lemon:#fdf6cf;--tint-lilac:#f1ebfb;
+    --tintb-peach:#f6a24a;--tintb-pink:#e86d8f;--tintb-peri:#7c8cf0;--tintb-mint:#3dbf8e;--tintb-lemon:#e0b020;--tintb-lilac:#9b7ce0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color:var(--ink);font-family:'Spline Sans',sans-serif;-webkit-font-smoothing:antialiased}
+  body{background-image:radial-gradient(circle at 10% 4%,rgba(224,164,88,.07),transparent 40%),radial-gradient(circle at 92% 96%,rgba(163,146,201,.06),transparent 44%);background-attachment:fixed;min-height:100vh}
+  #root{max-width:1480px;margin:0 auto;padding:14px 18px 90px}
+  .head{position:sticky;top:0;z-index:25;display:flex;flex-direction:column;gap:6px;background:var(--bg);border-bottom:1px solid var(--line);margin:0 -18px 18px;padding:14px 18px 12px}
+  .head h1{font-family:'Fraunces',serif;font-weight:600;font-size:30px;letter-spacing:-.5px;white-space:nowrap;color:var(--amber)}
+  .head-title{margin:0}
+  .head-row2{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .head-doc{flex:1 1 auto;margin:0;padding:0;display:flex;align-items:center;gap:10px;font:500 12px 'Spline Sans Mono',monospace;color:var(--dim);min-width:0}
+  .hd-name{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(60ch,40vw)}
+  .hd-dirty{font-size:11px;color:var(--rose);font-weight:600;flex-shrink:0;letter-spacing:.2px}
+  .hd-saved{font-size:11px;color:var(--green);font-weight:600;flex-shrink:0;letter-spacing:.2px}
+  .head h1 em{font-style:italic;color:var(--amber)}
+  .head p{color:var(--dim);font-size:13px;margin-top:5px}
+  .tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:0 1 auto}
+  .btn{font:500 12px 'Spline Sans',sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line2);padding:6px 10px;border-radius:9px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .btn:hover{border-color:var(--amber);transform:translateY(-1px)}
+  .btn.p{background:var(--amber);color:#1b1410;border-color:var(--amber);font-weight:600}
+  .btn.tiny{padding:5px 9px;font-size:12px}
+  /* responsive section grid: 2 columns portrait, 4 landscape */
+  /* responsive section grid: 1 column on a narrow phone (portrait),
+     2 on a wider/landscape phone or small tablet, 4 on desktop */
+  .sections-grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+  @media(min-width:480px){.sections-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:900px){.sections-grid{grid-template-columns:repeat(4,1fr)}}
+  .title-block{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);overflow:hidden;box-shadow:0 2px 10px -6px rgba(120,90,30,.25)}
+  .title-head{display:flex;flex-direction:column;gap:7px;padding:11px 12px;cursor:pointer;user-select:none}
+  .title-head:hover{background:rgba(255,255,255,.015)}
+  /* row 1-2: chevron + bar + name (name clamped to 2 lines -> fixed height) */
+  .th-top{display:flex;align-items:flex-start;gap:8px}
+  .title-head .chev{color:var(--faint);font-size:13px;transition:.22s;width:12px;flex-shrink:0;margin-top:3px}
+  .title-block.open .chev{transform:rotate(90deg)}
+  .title-head .bar{width:4px;height:38px;border-radius:3px;flex-shrink:0;margin-top:1px}
+  .sec-title{font-family:'Fraunces',serif;font-weight:500;font-size:14px;letter-spacing:-.2px;line-height:1.25;flex:1;min-width:0;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    height:calc(2 * 1.25 * 14px);word-break:break-word}
+  .section-rename{font-family:'Fraunces',serif!important;font-weight:500!important;font-size:15px!important;letter-spacing:-.2px;line-height:1.25;flex:1;background:rgba(255,255,255,.7);border:1px solid var(--line2)!important;border-radius:7px;padding:3px 8px;color:var(--ink)!important;outline:none;min-width:0;height:calc(2 * 1.25 * 15px)}
+  /* row 3: count + action buttons */
+  .th-bottom{display:flex;align-items:center;gap:6px;padding-left:20px}
+  .th-actions{display:flex;align-items:center;gap:2px;margin-left:auto}
+  .title-head .ct{font-size:11px;color:var(--faint);background:var(--card);border:1px solid var(--line);padding:1px 9px;border-radius:20px;white-space:nowrap}
+  .sec-edit{font-size:12px;background:transparent;border:none;color:var(--faint);cursor:pointer;padding:0;width:22px;height:22px;line-height:22px;text-align:center;border-radius:5px;opacity:.4;transition:opacity .15s, color .15s}
+  .title-head:hover .sec-edit{opacity:1}
+  .sec-edit:hover{color:var(--ink);background:rgba(0,0,0,.07)}
+  /* collapsed-state peek: tiny cover thumbnails (clickable -> open card) */
+  .th-peek{display:flex;flex-wrap:wrap;gap:4px;padding-left:20px;margin-top:1px}
+  .peek-thumb{width:26px;height:18px;border-radius:4px;background-size:cover;background-position:center;border:1px solid var(--line2);flex-shrink:0;cursor:pointer;transition:transform .12s, box-shadow .12s, border-color .12s}
+  .peek-thumb:hover{transform:translateY(-1px) scale(1.08);border-color:var(--amber);box-shadow:0 3px 8px rgba(0,0,0,.25);z-index:1}
+  .peek-thumb.ph{background-color:var(--card2);background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.05) 0 5px,transparent 5px 10px)}
+  .peek-more{height:18px;padding:0 6px;border-radius:4px;border:1px solid var(--line2);background:var(--card);color:var(--dim);font:600 10px 'Spline Sans Mono',monospace;cursor:pointer;flex-shrink:0;line-height:1;display:inline-flex;align-items:center;transition:.12s}
+  .peek-more:hover{border-color:var(--amber);color:var(--ink)}
+  /* card reorder arrows (appear on hover; desktop) */
+  .card{position:relative}
+  .card-reorder{position:absolute;top:6px;right:6px;display:flex;gap:3px;opacity:0;transition:opacity .15s}
+  .card:hover .card-reorder{opacity:1}
+  .cre-arrow{width:22px;height:22px;border-radius:6px;border:1px solid var(--line2);background:rgba(255,255,255,.85);color:var(--dim);font-size:10px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:.12s;padding:0}
+  .cre-arrow:hover:not(:disabled){border-color:var(--amber);color:var(--ink);background:#fff}
+  .cre-arrow:disabled{opacity:.3;cursor:default}
+  /* section reorder arrows in the header action row */
+  .title-head .sec-move{width:22px;height:22px;border-radius:5px;background:transparent;border:none;color:var(--faint);cursor:pointer;font-size:11px;line-height:22px;text-align:center;flex-shrink:0;opacity:.45;transition:.15s;padding:0}
+  .title-head .sec-move:hover:not(:disabled){opacity:1;color:var(--ink);background:rgba(0,0,0,.07)}
+  .title-head .sec-move:disabled{opacity:.18;cursor:default}
+  /* "Add cards from..." tile */
+  .card-addfrom .addnew{color:var(--blue)}
+  .card-addfrom:hover{border-color:var(--blue);color:var(--blue)}
+  /* copy picker: cards grouped by section, with tiny cover thumbs */
+  .copy-list{max-height:46vh;overflow-y:auto}
+  .copy-group{margin-bottom:10px}
+  .copy-group-name{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--faint);font-weight:600;margin:8px 0 4px;padding-left:2px}
+  .copy-thumb{width:34px;height:22px;border-radius:4px;background-size:cover;background-position:center;border:1px solid var(--line2);flex-shrink:0}
+  .copy-thumb.ph{background-color:var(--card2);background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.05) 0 5px,transparent 5px 10px)}
+  .title-body{padding:2px 11px 14px;display:none}
+  .title-block.open .title-body{display:block;animation:fade .3s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .cardgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding-top:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:13px;overflow:hidden;cursor:pointer;transition:.18s}
+  .card:hover{border-color:var(--line2);transform:translateY(-3px);box-shadow:0 12px 32px rgba(0,0,0,.4)}
+  .card .img{aspect-ratio:16/10;background-size:cover;background-position:center;background-color:var(--card2);position:relative;overflow:hidden}
+
+  .card .img.ph{display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:28px;background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.03) 0 10px,transparent 10px 20px)}
+  .card .meta{padding:10px 12px 12px}
+  .card .meta h3{font-size:13px;font-weight:600;letter-spacing:-.2px;line-height:1.25;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    height:calc(2 * 1.25 * 13px)}
+  .card .meta .sub{font-size:11px;color:var(--faint);margin-top:5px;display:flex;gap:8px;white-space:nowrap;letter-spacing:-.2px;overflow:visible}
+  .card .meta .sub b{color:var(--dim);font-weight:500}
+  .card.add{border-style:dashed;background:transparent}
+  .card.add:hover{border-color:var(--amber);color:var(--amber)}
+  .card .addnew{aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--faint);font-size:13px}
+  .scrim{position:fixed;inset:0;background:rgba(8,6,4,.75);backdrop-filter:blur(4px);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:24px 14px;overflow-y:auto;animation:fade .2s}
+  .modal{background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius);width:100%;max-width:660px;margin:auto;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
+  .modal-hero{height:150px;background-size:cover;background-position:center;background-color:var(--card2);position:relative;display:flex;align-items:flex-end}
+  .modal-hero.ph{background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.03) 0 12px,transparent 12px 24px)}
+  .modal-hero .grad{position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,.10) 55%,transparent 100%)}
+  .modal-hero .htitle{position:relative;padding:4px 20px 14px;width:100%}
+  .hero-section{position:absolute;top:10px;left:20px;font-family:'Spline Sans',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:#c0001a;text-shadow:0 1px 3px rgba(255,255,255,.7);pointer-events:none}
+  .modal-hero .htitle input{font-family:'Fraunces',serif;font-weight:600;font-size:22px;background:transparent;border:none;color:#c0001a;width:100%;outline:none;text-shadow:0 1px 4px rgba(255,255,255,.6)}
+  .modal-x{position:absolute;top:12px;right:12px;z-index:3;width:32px;height:32px;border-radius:8px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.15);color:#fff;cursor:pointer;font-size:18px;line-height:32px;text-align:center}
+  .heroset{position:absolute;top:12px;right:52px;z-index:3}
+  .modal-body{padding:18px 20px 22px;max-height:64vh;overflow-y:auto}
+  .fixed-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field.full{grid-column:1/-1}
+  .field label{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--faint)}
+  .field input,.field textarea{background:var(--card);border:1px solid var(--line);border-radius:9px;color:var(--ink);font:400 14px 'Spline Sans',sans-serif;padding:9px 11px;outline:none;resize:vertical}
+  .field input:focus,.field textarea:focus{border-color:var(--amber)}
+  .entries-head{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px}
+  .entries-head h4{font-family:'Fraunces',serif;font-weight:500;font-size:16px}
+  .addentry{width:100%;border:1px dashed var(--line2);background:transparent;color:var(--dim);padding:11px;border-radius:11px;cursor:pointer;font:500 13px 'Spline Sans',sans-serif;transition:.15s}
+  .addentry:hover{border-color:var(--amber);color:var(--amber)}
+  .entry{border:1px solid var(--line);border-radius:12px;margin-bottom:11px;overflow:hidden;background:var(--card)}
+  .entry-top{display:flex;align-items:center;gap:9px;padding:10px 12px;background:var(--card2)}
+  .entry-top input[type=date]{background:var(--bg2);border:1px solid var(--line);border-radius:7px;color:var(--ink);font:500 13px 'Spline Sans Mono',monospace;padding:5px 8px;outline:none}
+  .entry-top input[type=date]:focus{border-color:var(--amber)}
+  .entry-top .sp{flex:1}
+  .entry-top .del{color:var(--faint);cursor:pointer;font-size:13px;padding:4px 8px;border-radius:6px}
+  .entry-top .del:hover{color:var(--rose);background:rgba(207,126,99,.1)}
+  .title-row{padding:8px 12px 4px;border-top:1px solid var(--line);background:var(--card2)}
+  .entry-title-input{width:100%;background:transparent;border:none;color:var(--ink);font:500 16px 'Fraunces',serif;outline:none;padding:3px 0;border-bottom:1px dashed transparent}
+  .entry-title-input:focus{border-bottom-color:var(--amber)}
+  .entry-title-input::placeholder{color:var(--faint);font-style:italic;font-weight:400;font-family:'Spline Sans',sans-serif;font-size:13.5px}
+  .entry-note{padding:9px 12px;border-top:1px solid var(--line)}
+  .nlabel{font-size:10px;text-transform:uppercase;letter-spacing:.8px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .nlabel .pip{width:7px;height:7px;border-radius:50%}
+  .entry-note textarea{width:100%;background:transparent;border:none;color:var(--ink);font:400 14px 'Spline Sans',sans-serif;outline:none;resize:none;line-height:1.55;min-height:24px;overflow:hidden}
+  .entry-note textarea::placeholder{color:var(--faint)}
+  .media-section{padding:8px 12px 10px;border-top:1px solid var(--line)}
+  .section-label{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--faint);margin-bottom:7px;font-weight:600}
+  .media-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+  .media-wrap{position:relative;flex-shrink:0}
+  .media-thumb{width:68px;height:68px;border-radius:9px;background-size:cover;background-position:center;background-color:var(--card2);border:1px solid var(--line2);cursor:zoom-in;display:block}
+  .media-wrap .rm{position:absolute;top:-5px;right:-5px;width:19px;height:19px;border-radius:50%;background:var(--rose);color:#fff;border:none;font-size:12px;cursor:pointer;line-height:19px;text-align:center;padding:0}
+  .media-add{width:68px;height:68px;border-radius:9px;border:1px dashed var(--line2);background:transparent;color:var(--faint);font-size:24px;cursor:pointer;flex-shrink:0;transition:.15s}
+  .media-add:hover{border-color:var(--amber);color:var(--amber)}
+  .vlinks-section{padding:8px 12px 12px;border-top:1px solid var(--line)}
+  .audio-section{padding:8px 12px 12px;border-top:1px solid var(--line)}
+  .audio-row{display:flex;flex-direction:column;gap:6px;margin-bottom:7px;padding:9px 11px;background:var(--bg2);border:1px solid var(--line);border-radius:8px}
+  .audio-row-top{display:flex;align-items:center;gap:8px;min-width:0}
+  .audio-row-top .aname{font-size:12px;color:var(--ink);font-family:'Spline Sans',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;font-weight:500;min-width:0}
+  .audio-row-top .asize{font-size:10.5px;color:var(--faint);font-family:'Spline Sans Mono',monospace;flex-shrink:0;white-space:nowrap}
+  .audio-row-bottom{display:flex;align-items:center;gap:6px}
+  .audio-row-bottom audio{flex:1;height:32px;min-width:0;max-width:100%}
+  .audio-row .a-repeat{background:transparent;border:1px solid var(--line);color:var(--faint);cursor:pointer;font-size:13px;padding:0;width:30px;height:30px;border-radius:6px;flex-shrink:0;line-height:1;display:inline-flex;align-items:center;justify-content:center;transition:.15s}
+  .audio-row .a-repeat:hover{color:var(--ink);border-color:var(--line2)}
+  .audio-row .a-repeat.active{background:rgba(134,171,108,.15);border-color:var(--green);color:var(--green)}
+  .audio-row .rmv{width:30px;height:30px;border-radius:6px;background:transparent;border:1px solid var(--line);color:var(--faint);cursor:pointer;font-size:14px;flex-shrink:0;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center}
+  .audio-row .rmv:hover{background:rgba(207,126,99,.1);border-color:var(--rose);color:var(--rose)}
+  .audio-add{background:transparent;border:1px dashed var(--line2);color:var(--faint);font:500 12px 'Spline Sans',sans-serif;cursor:pointer;padding:9px 11px;border-radius:8px;width:100%;text-align:center;transition:.15s}
+  .audio-add:hover{border-color:var(--green);color:var(--green)}
+  /* section delete button */
+  .title-head .del-section{width:22px;height:22px;border-radius:5px;background:transparent;border:none;color:var(--faint);cursor:pointer;font-size:13px;line-height:22px;text-align:center;flex-shrink:0;opacity:.4;transition:.15s;padding:0}
+  .title-head .del-section:hover{opacity:1;color:var(--rose);background:rgba(207,126,99,.12)}
+  /* danger button in modal */
+  .btn.danger{background:transparent;border-color:rgba(207,126,99,.4);color:var(--rose)}
+  .btn.danger:hover{background:rgba(207,126,99,.12);border-color:var(--rose)}
+  /* view toggle */
+  .view-toggle{display:inline-flex;background:var(--card);border:1px solid var(--line2);border-radius:9px;padding:3px;gap:2px}
+  .view-toggle button{font:500 12px 'Spline Sans',sans-serif;background:transparent;border:none;color:var(--dim);padding:6px 11px;border-radius:6px;cursor:pointer;transition:.15s}
+  .view-toggle button.active{background:var(--amber);color:#1b1410;font-weight:600}
+  .view-toggle button:not(.active):hover{color:var(--ink)}
+  /* tags */
+  .tags-row{padding:7px 12px 10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .tag-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-family:'Spline Sans Mono',monospace;color:var(--amber);background:rgba(224,164,88,.1);border:1px solid rgba(224,164,88,.3);padding:2px 7px 2px 8px;border-radius:11px;cursor:pointer;transition:.12s}
+  .tag-chip:hover{background:rgba(224,164,88,.18)}
+  .tag-chip .rmt{background:transparent;border:none;color:var(--amber);cursor:pointer;font-size:13px;padding:0;line-height:1;opacity:.6}
+  .tag-chip .rmt:hover{opacity:1}
+  .tag-chip.active{background:var(--amber);color:#1b1410;border-color:var(--amber);font-weight:600}
+  .tag-chip.active .rmt{color:#1b1410}
+  .tag-input{background:transparent;border:1px dashed var(--line2);color:var(--ink);font:400 11px 'Spline Sans Mono',monospace;padding:3px 7px;border-radius:11px;outline:none;width:90px;transition:.15s}
+  .tag-input:focus{border-color:var(--amber);border-style:solid;width:130px}
+  .tag-input::placeholder{color:var(--faint)}
+  /* timeline */
+  .timeline{padding-top:4px}
+  .timeline-filter{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:18px;padding:11px 14px;background:var(--bg2);border:1px solid var(--line);border-radius:11px}
+  .timeline-filter .flabel{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--faint);margin-right:4px}
+  .timeline-filter .clear{font-size:11px;color:var(--rose);background:transparent;border:none;cursor:pointer;margin-left:auto;padding:2px 6px;border-radius:5px}
+  .timeline-filter .clear:hover{background:rgba(207,126,99,.1)}
+  .tl-entry{background:var(--card);border:1px solid var(--line);border-radius:13px;margin-bottom:14px;overflow:hidden;border-left-width:5px;transition:background .2s}
+  .tl-entry-head{display:flex;align-items:center;gap:11px;padding:12px 16px;background:linear-gradient(180deg,rgba(255,255,255,.025),transparent);border-bottom:1px solid var(--line);cursor:pointer}
+  .tl-entry-head:hover{background:rgba(255,255,255,.06)}
+  /* Tint rotation \u2014 each entry gets one of 7 accent colors for visual scanning */
+  .tl-tint-0{background:#fbf0db;border-left-color:#e0a458}
+  .tl-tint-1{background:#eef4e6;border-left-color:#86ab6c}
+  .tl-tint-2{background:#f1ecf6;border-left-color:#9f82b8}
+  .tl-tint-3{background:#e8f1f6;border-left-color:#6fa3bd}
+  .tl-tint-4{background:#fbeae3;border-left-color:#cf7e63}
+  .tl-tint-5{background:#fbf3e6;border-left-color:#dcb482}
+  .tl-tint-6{background:#e8f5f0;border-left-color:#8cc8b4}
+  /* light pastel entries (City Explorer style): dark text for readability */
+  .tl-entry[class*='tl-tint-']{color:#2a2218}
+  .tl-entry[class*='tl-tint-'] .tl-entry-head{background:rgba(0,0,0,.03);border-bottom-color:rgba(0,0,0,.10)}
+  .tl-entry[class*='tl-tint-'] .tl-entry-head:hover{background:rgba(0,0,0,.05)}
+  .tl-entry[class*='tl-tint-'] .tl-title,
+  .tl-entry[class*='tl-tint-'] .tl-note p{color:#2a2218}
+  .tl-entry[class*='tl-tint-'] .tldate{color:#2a2218;background:rgba(255,255,255,.55);border-color:rgba(0,0,0,.12)}
+  .tl-entry[class*='tl-tint-'] .tl-source,
+  .tl-entry[class*='tl-tint-'] .tl-meta-strip,
+  .tl-entry[class*='tl-tint-'] .tl-untitled,
+  .tl-entry[class*='tl-tint-'] .tl-note.empty p{color:#7a6f5c}
+  .tl-entry[class*='tl-tint-'] .tlsection-inline{color:#8a5a1e;opacity:1}
+  .tl-entry[class*='tl-tint-'] .tlph{border-color:rgba(0,0,0,.15)}
+  .tl-entry-head .tldate{font:500 12px 'Spline Sans Mono',monospace;color:var(--ink);background:var(--bg2);padding:3px 8px;border-radius:6px;border:1px solid var(--line);flex-shrink:0;align-self:flex-start;margin-top:1px}
+  .tl-entry-head .tl-title-wrap{flex:1;min-width:0}
+  .tl-entry-head .tl-title{font-family:'Fraunces',serif;font-size:16px;color:var(--ink);font-weight:500;line-height:1.3;word-break:break-word}
+  .tl-entry-head .tl-untitled{color:var(--faint);font-style:italic;font-weight:400}
+  .tl-entry-head .tl-source{font-size:11px;color:var(--faint);margin-top:3px;text-transform:uppercase;letter-spacing:.5px}
+  .tl-entry-head .tlsection-inline{color:var(--amber);opacity:.8}
+  .tl-entry-body{padding:6px 0 10px}
+  .tl-entry-body .tl-note{padding:7px 16px}
+  .tl-entry-body .tl-note .nlabel{margin-bottom:3px}
+  .tl-entry-body .tl-note p{font-size:13.5px;color:var(--ink);line-height:1.55;white-space:pre-wrap}
+  .tl-entry-body .tl-note.empty p{color:var(--faint);font-style:italic;font-size:12px}
+  .tl-media-strip{display:flex;gap:6px;padding:8px 16px 4px;flex-wrap:wrap}
+  .tl-media-strip .tlph{width:54px;height:54px;border-radius:7px;background-size:cover;background-position:center;cursor:zoom-in;border:1px solid var(--line2)}
+  .tl-meta-strip{display:flex;gap:13px;flex-wrap:wrap;padding:6px 16px 10px;font-size:11px;color:var(--faint)}
+  .tl-meta-strip span{display:inline-flex;align-items:center;gap:4px}
+  .tl-tags{padding:0 16px 10px;display:flex;flex-wrap:wrap;gap:5px}
+  .tl-empty{text-align:center;color:var(--faint);font-size:13px;padding:50px 20px}
+  /* version chip + info */
+  .version-chip{display:inline-block;font-family:'Spline Sans Mono',monospace;font-size:10px;color:var(--amber);background:rgba(224,164,88,.1);border:1px solid rgba(224,164,88,.3);padding:2px 7px;border-radius:5px;font-style:normal;font-weight:500;letter-spacing:.3px;margin-left:9px;vertical-align:middle}
+  .btn.info-btn{width:34px;padding:8px 0;justify-content:center;font-size:14px;font-weight:600}
+  .info-modal .modal{max-width:560px}
+  .info-section{padding:14px 18px;border-bottom:1px solid var(--line)}
+  .info-section:last-child{border-bottom:none}
+  .info-section h3{font-family:'Fraunces',serif;font-weight:500;font-size:15px;margin-bottom:10px;color:var(--amber)}
+  .info-section .info-row{display:flex;justify-content:space-between;padding:4px 0;font-size:13px;line-height:1.5}
+  .info-section .info-row .k{color:var(--dim)}
+  .info-section .info-row .v{color:var(--ink);font-family:'Spline Sans Mono',monospace;font-size:12px;text-align:right;max-width:60%;word-break:break-word}
+  .info-section ul{list-style:none;padding:0;margin:0}
+  .info-section ul li{padding:3px 0;font-size:12.5px;color:var(--ink);line-height:1.5}
+  .info-section ul li:before{content:'\2022';color:var(--amber);margin-right:8px}
+  .info-section pre{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:9px 11px;font-size:11.5px;color:var(--dim);font-family:'Spline Sans Mono',monospace;white-space:pre-wrap;margin-top:6px;line-height:1.55}
+  .info-section .copyhint{font-size:10.5px;color:var(--faint);margin-top:5px;font-style:italic}
+  .version-list .version-entry{padding:9px 0;border-bottom:1px dashed var(--line)}
+  .version-list .version-entry:last-child{border-bottom:none}
+  .version-list .vhead{display:flex;align-items:baseline;gap:10px;margin-bottom:5px}
+  .version-list .vlabel{font-family:'Spline Sans Mono',monospace;font-size:11.5px;color:var(--amber);font-weight:600;background:rgba(224,164,88,.1);border:1px solid rgba(224,164,88,.25);padding:2px 7px;border-radius:5px}
+  .version-list .vlabel.current{background:var(--amber);color:#1b1410;border-color:var(--amber)}
+  .version-list .vdate{font-size:10.5px;color:var(--faint);font-family:'Spline Sans Mono',monospace}
+  .version-list .vcurrent{font-size:10px;color:var(--green);font-family:'Spline Sans Mono',monospace;text-transform:uppercase;letter-spacing:.7px}
+  .version-list ul{list-style:none;padding:0;margin:0}
+  .version-list ul li{font-size:12px;color:var(--ink);padding:2px 0 2px 14px;position:relative;line-height:1.5}
+  .version-list ul li::before{content:'\2022';color:var(--amber);position:absolute;left:2px;top:0}
+  .statusbar{margin-top:34px;text-align:center;color:var(--faint);font-size:11px;font-family:'Spline Sans Mono',monospace;line-height:1.8;padding:14px 12px;border-top:1px solid var(--line);background:linear-gradient(180deg,transparent,rgba(27,23,18,.4))}
+  .statusbar .sep{margin:0 8px;opacity:.4}
+  .statusbar .v-version{color:var(--amber)}
+  .statusbar .current-file{display:inline-block;font-size:12px;color:var(--amber);margin:0 4px 6px;padding:7px 12px;background:rgba(224,164,88,.07);border:1px solid rgba(224,164,88,.22);border-radius:8px;font-family:'Spline Sans',sans-serif}
+  .statusbar .current-file b{font-family:'Spline Sans Mono',monospace;color:var(--ink);font-weight:500;font-size:11.5px}
+  .statusbar .current-file .ts{color:var(--dim);font-family:'Spline Sans Mono',monospace;font-size:11px;margin-left:8px}
+  .statusbar .saved-file{display:inline-block;font-size:12px;color:var(--green);margin:0 4px 6px;padding:7px 12px;background:rgba(134,171,108,.07);border:1px solid rgba(134,171,108,.22);border-radius:8px;font-family:'Spline Sans',sans-serif}
+  .statusbar .saved-file b{font-family:'Spline Sans Mono',monospace;color:var(--ink);font-weight:500;font-size:11.5px}
+  .statusbar .saved-file .ts{color:var(--dim);font-family:'Spline Sans Mono',monospace;font-size:11px;margin-left:8px}
+  .statusbar .no-save{display:inline-block;font-size:12px;color:var(--faint);margin:0 4px 6px;padding:7px 12px;background:transparent;border:1px dashed var(--line2);border-radius:8px;font-family:'Spline Sans',sans-serif}
+  .dirty-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--rose);background:rgba(207,126,99,.1);border:1px solid rgba(207,126,99,.4);padding:6px 11px;border-radius:8px;margin:0 4px 6px;font-family:'Spline Sans',sans-serif;animation:pulse 2s infinite}
+  .dirty-pill::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--rose)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.65}}
+  /* Save button gets a subtle dirty hint */
+  .save-dirty-hint{position:relative}
+  .save-dirty-hint::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--rose);border:2px solid var(--bg);animation:pulse 2s infinite}
+  /* web links */
+  .weblinks-section{padding:8px 12px 12px;border-top:1px solid var(--line)}
+  .weblink-row{display:flex;gap:7px;align-items:center;margin-bottom:6px;padding:6px 9px;background:var(--bg2);border:1px solid var(--line);border-radius:8px}
+  .weblink-row .fav{width:18px;height:18px;border-radius:4px;background:var(--card2);flex-shrink:0;background-size:cover;background-position:center}
+  .weblink-row input.label{flex:0 0 130px;background:transparent;border:none;color:var(--ink);font:500 13px 'Spline Sans',sans-serif;padding:4px 6px;outline:none;border-bottom:1px dashed transparent;min-width:0}
+  .weblink-row input.label:focus{border-bottom-color:var(--blue)}
+  .weblink-row input.label::placeholder{color:var(--faint);font-style:italic}
+  .weblink-row input.url{flex:1;background:transparent;border:none;color:var(--dim);font:400 12px 'Spline Sans Mono',monospace;padding:4px 6px;outline:none;min-width:0;text-overflow:ellipsis}
+  .weblink-row input.url:focus{color:var(--ink)}
+  .weblink-row .open{color:var(--blue);text-decoration:none;font-size:14px;padding:4px 7px;border-radius:5px;flex-shrink:0}
+  .weblink-row .open:hover{background:rgba(111,163,189,.12)}
+  .weblink-row .rmv{width:24px;height:24px;border-radius:5px;background:transparent;border:1px solid var(--line);color:var(--faint);cursor:pointer;font-size:13px;flex-shrink:0;line-height:22px;text-align:center}
+  .weblink-row .rmv:hover{background:rgba(207,126,99,.1);border-color:var(--rose);color:var(--rose)}
+  .weblink-addrow{background:transparent;border:1px dashed var(--line2);color:var(--faint);font:500 12px 'Spline Sans',sans-serif;cursor:pointer;padding:8px 11px;border-radius:8px;width:100%;text-align:center;transition:.15s}
+  .weblink-addrow:hover{border-color:var(--blue);color:var(--blue)}
+  /* documents */
+  .docs-section{padding:8px 12px 12px;border-top:1px solid var(--line)}
+  .docs-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+  .doc-card{display:flex;align-items:center;gap:9px;padding:9px 11px;background:var(--bg2);border:1px solid var(--line);border-radius:9px;cursor:pointer;transition:.15s;min-width:200px;max-width:280px;flex:1}
+  .doc-card:hover{border-color:var(--blue);background:rgba(111,163,189,.05)}
+  .doc-icon{font-size:22px;flex-shrink:0;width:32px;text-align:center;line-height:1}
+  .doc-info{flex:1;min-width:0;overflow:hidden}
+  .doc-name{font:500 12.5px 'Spline Sans',sans-serif;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .doc-meta{font:400 10.5px 'Spline Sans Mono',monospace;color:var(--faint);margin-top:2px}
+  .doc-card .rmv{background:transparent;border:none;color:var(--faint);cursor:pointer;font-size:13px;padding:3px;flex-shrink:0;opacity:.5}
+  .doc-card .rmv:hover{color:var(--rose);opacity:1}
+  .doc-add{background:transparent;border:1px dashed var(--line2);color:var(--faint);font:500 12px 'Spline Sans',sans-serif;cursor:pointer;padding:13px 14px;border-radius:9px;text-align:center;transition:.15s;min-width:200px}
+  .doc-add:hover{border-color:var(--blue);color:var(--blue)}
+  /* document viewer modal */
+  .doc-viewer-scrim{position:fixed;inset:0;z-index:300;background:rgba(8,6,4,.85);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;animation:fade .2s}
+  .doc-viewer{background:var(--bg2);border:1px solid var(--line2);border-radius:14px;width:100%;max-width:1100px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .doc-viewer-head{display:flex;align-items:center;gap:11px;padding:12px 16px;background:var(--card2);border-bottom:1px solid var(--line)}
+  .doc-viewer-head .icon{font-size:22px}
+  .doc-viewer-head .info{flex:1;min-width:0}
+  .doc-viewer-head .info .n{font:600 14px 'Spline Sans',sans-serif;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .doc-viewer-head .info .m{font:400 11px 'Spline Sans Mono',monospace;color:var(--faint);margin-top:2px}
+  .doc-viewer-head .dl{font-size:13px;color:var(--blue);text-decoration:none;padding:5px 10px;border:1px solid var(--line2);border-radius:6px;background:var(--bg2);white-space:nowrap}
+  .doc-viewer-head .dl:hover{border-color:var(--blue)}
+  .doc-viewer-body{flex:1;overflow:auto;background:#fff;color:#1a1a1a}
+  .doc-viewer-body iframe{width:100%;height:100%;min-height:600px;border:none;display:block}
+  .doc-viewer-body .docx-render{padding:30px 40px;font-family:Georgia,serif;font-size:15px;line-height:1.6;max-width:780px;margin:0 auto}
+  .doc-viewer-body .docx-render h1,.doc-viewer-body .docx-render h2,.doc-viewer-body .docx-render h3{margin:18px 0 10px;color:#222;font-family:'Helvetica Neue',sans-serif}
+  .doc-viewer-body .docx-render p{margin:10px 0}
+  .doc-viewer-body .docx-render table{border-collapse:collapse;width:100%;margin:12px 0}
+  .doc-viewer-body .docx-render table td,.doc-viewer-body .docx-render table th{border:1px solid #ccc;padding:6px 10px}
+  .doc-viewer-body .xlsx-render{padding:20px;overflow:auto}
+  .doc-viewer-body .xlsx-render h4{font-family:'Helvetica Neue',sans-serif;margin:14px 0 8px;color:#333;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+  .doc-viewer-body .xlsx-render table{border-collapse:collapse;font-family:'Helvetica Neue',sans-serif;font-size:12px}
+  .doc-viewer-body .xlsx-render table td,.doc-viewer-body .xlsx-render table th{border:1px solid #d0d0d0;padding:5px 9px;white-space:nowrap;background:#fff}
+  .doc-viewer-body .xlsx-render table tr:first-child td{background:#f3f3f3;font-weight:600}
+  .doc-viewer-body .text-render{padding:24px 32px;font:400 13.5px 'Spline Sans Mono',monospace;line-height:1.6;color:#1a1a1a;white-space:pre-wrap;background:#fafafa;min-height:400px}
+  .doc-viewer-body .fallback{padding:60px 30px;text-align:center;color:#666}
+  .doc-viewer-body .fallback h3{font:600 18px Georgia,serif;color:#333;margin-bottom:12px}
+  .doc-viewer-body .fallback p{font-size:14px;line-height:1.6;max-width:480px;margin:0 auto}
+  .doc-viewer-body .loading{padding:60px 20px;text-align:center;color:#666;font-size:13px}
+  .doc-viewer-foot{padding:10px 16px;background:var(--card2);border-top:1px solid var(--line);text-align:right}
+  .doc-viewer-foot .close-btn{background:var(--amber);color:#1b1410;border:none;font:600 13px 'Spline Sans',sans-serif;padding:7px 14px;border-radius:7px;cursor:pointer}
+  /* Lightbox download button */
+  .lb-dl{position:fixed;top:16px;right:62px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:18px;cursor:pointer;line-height:36px;text-align:center;text-decoration:none;display:inline-block}
+  .lb-dl:hover{background:rgba(255,255,255,.28)}
+  /* Audio download link */
+  .audio-row .a-dl{color:var(--faint);text-decoration:none;width:30px;height:30px;border:1px solid var(--line);border-radius:6px;font-size:14px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;transition:.15s}
+  .audio-row .a-dl:hover{color:var(--ink);background:rgba(255,255,255,.04);border-color:var(--line2)}
+  /* Card-level export buttons in modal-foot */
+  .modal-foot .export-group{display:inline-flex;gap:6px;margin-left:8px}
+  .modal-foot .export-group .btn{padding:5px 10px;font-size:11.5px}
+  .modal-foot .export-group .btn:hover{color:var(--blue);border-color:var(--blue)}
+  /* Section-level export icons in title-head */
+  .title-head .export-icon{width:22px;height:22px;border-radius:5px;background:transparent;border:none;color:var(--faint);cursor:pointer;font-size:12px;line-height:22px;text-align:center;flex-shrink:0;opacity:.4;transition:.15s;padding:0}
+  .title-head .export-icon:hover{opacity:1;color:var(--blue);background:rgba(111,163,189,.12)}
+  /* Export progress indicator */
+  .export-busy{position:fixed;bottom:24px;right:24px;background:var(--bg2);border:1px solid var(--amber);color:var(--amber);padding:11px 16px;border-radius:9px;font:500 13px 'Spline Sans',sans-serif;z-index:400;box-shadow:0 8px 30px rgba(0,0,0,.5);display:flex;align-items:center;gap:9px}
+  .export-busy::before{content:'';width:12px;height:12px;border:2px solid var(--amber);border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .vlink-row{display:flex;gap:7px;align-items:center;margin-bottom:6px}
+  .vlink-row input{flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--ink);font:400 13px 'Spline Sans Mono',monospace;padding:7px 10px;outline:none}
+  .vlink-row input:focus{border-color:var(--blue)}
+  .vlink-row input::placeholder{color:var(--faint)}
+  .vlink-row .rmv{width:26px;height:26px;border-radius:6px;background:transparent;border:1px solid var(--line);color:var(--faint);cursor:pointer;font-size:14px;flex-shrink:0;line-height:24px;text-align:center}
+  .vlink-row .rmv:hover{background:rgba(207,126,99,.1);border-color:var(--rose);color:var(--rose)}
+  .vlink-addrow{background:transparent;border:none;color:var(--faint);font:500 12px 'Spline Sans',sans-serif;cursor:pointer;padding:2px 0;display:flex;align-items:center;gap:5px}
+  .vlink-addrow:hover{color:var(--blue)}
+  .vlink-preview{margin-top:8px;border-radius:9px;overflow:hidden;background:var(--card2);margin-bottom:6px}
+  .vlink-frame{width:100%;aspect-ratio:16/9;border:none;display:block}
+  .vlink-ext{display:inline-flex;align-items:center;gap:6px;color:var(--blue);font-size:13px;padding:10px 12px;text-decoration:none}
+  .vlink-ext:hover{text-decoration:underline}
+  .lightbox{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.93);display:flex;align-items:center;justify-content:center;animation:fade .18s;cursor:zoom-out}
+  .lightbox img{max-width:94vw;max-height:92vh;border-radius:8px;object-fit:contain;box-shadow:0 8px 60px rgba(0,0,0,.7);cursor:default}
+  .lb-x{position:fixed;top:16px;right:18px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:20px;cursor:pointer;line-height:36px;text-align:center}
+  .lb-x:hover{background:rgba(255,255,255,.28)}
+  .modal-foot{padding:13px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .modal-foot .save-note{font-size:11.5px;color:var(--faint)}
+  .empty{color:var(--faint);font-size:13px;padding:18px;text-align:center}
+  .page-foot{margin-top:34px;text-align:center;color:var(--faint);font-size:11.5px;line-height:1.8}
+  .page-foot code{font-family:'Spline Sans Mono';color:var(--dim)}
+  input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.6)}
+  @media(max-width:560px){
+    #root{padding:18px 12px 80px}
+    .cardgrid{grid-template-columns:repeat(2,1fr);gap:10px}
+    .fixed-fields{grid-template-columns:1fr}
+    .head h1{font-size:24px}
+    .scrim{padding:0}
+    .modal{max-width:100%;min-height:100vh;border-radius:0;border:none}
+    .modal-body{max-height:none}
+    /* portrait: allow card names 3 lines (more room when section is full width) */
+    .card .meta h3{-webkit-line-clamp:3;height:calc(3 * 1.25 * 13px)}
+    /* portrait: tighter, smaller toolbar buttons so they take fewer rows */
+    .head .btn{padding:5px 9px;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+    .head .btn.b-sec-mini{padding:5px 9px;font-size:14px}
+    .tools{gap:5px}
+    .view-toggle button{padding:5px 9px;font-size:11px}
+    /* portrait: trim the footer status bar so it is less bulky */
+    .statusbar{font-size:10.5px;padding:12px 10px;margin-top:24px}
+    .statusbar .current-file,.statusbar .saved-file,.statusbar .no-save,.dirty-pill{font-size:11px;padding:5px 9px;margin:0 3px 5px}
+    .app-foot{margin-top:36px;font-size:11.5px}
+  }
+
+  /* mobile landscape (wider than the portrait breakpoint, but still a phone):
+     shrink the toolbar buttons so the whole bar — including ? — fits one row
+     and the lonely-? wrap goes away. Alignment stays right, same as desktop. */
+  @media(max-width:960px) and (orientation:landscape){
+    .head .btn{padding:5px 9px;font-size:11.5px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+    .head .btn.b-sec-mini{padding:5px 9px;font-size:14px}
+    .tools{gap:5px}
+    .view-toggle button{padding:5px 9px;font-size:11.5px}
+  }
+
+  /* ===== v33: start screen + titlebar ===== */
+  .start-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .start-card{max-width:640px;width:100%;background:linear-gradient(180deg,#ffffff,var(--bg2));border:1px solid var(--line2);border-radius:20px;padding:34px 30px 26px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  .start-card h1{font-family:'Fraunces',serif;font-weight:600;font-size:30px;letter-spacing:-.5px;color:var(--amber)}
+  .start-card h1 em{font-style:italic;color:var(--amber)}
+  .start-sub{color:var(--dim);font-size:13.5px;line-height:1.6;margin:10px 0 18px}
+  .start-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:8px}
+  @media(max-width:560px){.start-actions{grid-template-columns:1fr}}
+  .start-opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line2);border-radius:13px;padding:16px 15px;cursor:pointer;transition:.16s;color:var(--ink);font-family:'Spline Sans',sans-serif}
+  .start-opt:hover{border-color:var(--amber);transform:translateY(-2px);box-shadow:0 12px 26px rgba(0,0,0,.35)}
+  .start-opt .so-icon{font-size:20px;color:var(--amber)}
+  .start-opt .so-title{font-weight:600;font-size:14.5px}
+  .start-opt .so-desc{font-size:11.5px;color:var(--faint);line-height:1.4}
+  .start-foot{color:var(--faint);font-size:11.5px;line-height:1.55;margin-top:16px;border-top:1px solid var(--line);padding-top:13px}
+  /* ===== v38: bright top band ===== */
+  :root{
+    --top-grad: linear-gradient(120deg,#fff4e0 0%,#ffe3c7 28%,#ffd9e0 55%,#e0e7ff 80%,#d6f5ec 100%);
+    --top-ink:#2a2118; --top-dim:#6b5d49;
+    --c-save:#f5a623; --c-new:#178a55; --c-tmpl:#6b46c1; --c-open:#2563eb; --c-info:#d6336c;
+    --c-part:#0f9b8e;
+  }
+  /* full-bleed bright band behind titlebar + head */
+  .head{background:var(--top-grad)!important;border-bottom:1px solid rgba(0,0,0,.10)!important;box-shadow:0 6px 18px -10px rgba(80,60,40,.45)}
+  .head h1{color:#e8741e!important;text-shadow:0 1px 0 rgba(255,255,255,.4)}
+  .head h1 em{color:#e8741e!important}
+  .head p{color:var(--top-dim)!important}
+  .version-chip{color:#9a5a12!important;background:rgba(255,255,255,.55)!important;border-color:rgba(154,90,18,.35)!important}
+  /* titlebar text on bright bg */
+  /* colorful buttons */
+  .head .btn{color:#fff;border:none;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.14)}
+  .head .btn:hover{transform:translateY(-1px);filter:brightness(1.06);box-shadow:0 5px 14px rgba(0,0,0,.20)}
+  .head .btn.p{background:var(--c-save)!important;color:#3d2600!important}
+  .head .btn.b-part{background:var(--c-part);color:#fff}
+  /* target the three doc actions + info by their text via nth isn't reliable; color by added classes below */
+  .head .btn.b-new{background:var(--c-new)}  .head .btn.b-tmpl{background:var(--c-tmpl)}
+  .head .btn.b-open{background:var(--c-open)}
+  .head .btn.b-append{background:#e8741e}
+  .head .btn.b-sec{background:#d9480f}
+  .head .btn.b-sec-mini{padding:6px 11px;font-size:16px;font-weight:700;line-height:1;border-radius:9px}
+  .head .info-btn{background:var(--c-info);color:#fff}
+  .tools .tool-sep{background:rgba(0,0,0,.15)!important}
+  /* view toggle: bright pill */
+  .head .view-toggle{background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.10)}
+  .head .view-toggle button{color:var(--top-dim)}
+  .head .view-toggle button.active{background:#fff;color:#7a4bd0;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  /* ===== Peter Lam release: footer byline ===== */
+  .app-foot{margin-top:60px;padding:24px 16px 16px;text-align:center;color:var(--faint);font-size:12px;border-top:1px solid var(--line);font-family:'Spline Sans',sans-serif;line-height:1.7}
+  .app-foot:after{content:'© 2026 Peter Lam';color:var(--ink);font-weight:600;display:block;margin-top:2px}
+  .foot-ver{font-family:'Spline Sans Mono',monospace;font-size:10.5px;color:var(--dim);background:var(--bg2);padding:2px 7px;border-radius:5px;margin-left:8px;border:1px solid var(--line)}
+  .start-foot.byline{margin-top:6px;text-align:center;color:var(--dim)}
+  /* ===== end Peter Lam release ===== */
+    /* ===== end v38 ===== */
+
+  /* ===== v36: menu-leave dialog ===== */
+  .menu-scrim{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;animation:fade .15s;backdrop-filter:blur(3px)}
+  .menu-dialog{position:relative;background:var(--bg2);border:1px solid var(--line2);border-radius:16px;width:100%;max-width:430px;padding:26px 24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+  .menu-dialog h3{font-family:'Fraunces',serif;font-size:20px;font-weight:600;margin-bottom:8px}
+  .menu-dialog-sub{color:var(--dim);font-size:13px;line-height:1.55;margin-bottom:18px}
+  .menu-dialog-actions{display:flex;flex-direction:column;gap:9px}
+  .menu-dialog-actions .btn{width:100%;justify-content:center;text-align:center;padding:11px 14px;font-size:13.5px}
+  .menu-dialog-actions .mdg-primary{font-weight:600}
+  .menu-dialog-actions .mdg-danger{color:var(--rose);border-color:rgba(201,107,107,.4)}
+  .tools .tool-sep{width:1px;align-self:stretch;background:var(--line2);margin:0 4px}
+  .menu-dialog-actions .mdg-danger:hover{background:rgba(201,107,107,.12);border-color:var(--rose)}
+  .menu-dialog .modal-x{position:absolute;top:12px;right:14px;background:none;border:none;color:var(--faint);font-size:20px;cursor:pointer;line-height:1}
+  .menu-dialog .modal-x:hover{color:var(--ink)}
+  .part-list{display:flex;flex-direction:column;gap:7px;max-height:46vh;overflow-y:auto;margin-top:4px}
+  .part-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line2);border-radius:10px;cursor:pointer;background:var(--bg);transition:background .12s,border-color .12s}
+  .part-row:hover{border-color:var(--c-part)}
+  .part-row.on{background:rgba(15,155,142,.10);border-color:var(--c-part)}
+  .part-row input{accent-color:var(--c-part);width:16px;height:16px;flex:none;cursor:pointer}
+  .part-name{flex:1;font-size:13.5px;color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .part-count{flex:none;font-size:11px;color:var(--faint);font-family:'Spline Sans Mono',monospace}
+  .menu-dialog-actions .btn:disabled{opacity:.45;cursor:not-allowed}
+  /* ===== end v36 ===== */
+  /* ===== end v33 ===== */
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script id="journal-template" type="application/json">{"titles": [{"id": "t_daily", "name": "AI for everyday life", "color": "var(--rose)", "open": true, "cards": [{"id": "c_d1", "name": "Making images with AI", "hero": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20800%20500%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffd9e0%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23c79cff%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%27800%27%20height%3D%27500%27%20fill%3D%27url(%23g)%27%2F%3E%3Cg%20transform%3D%27translate(400%2C250)%27%3E%3Crect%20x%3D%27-180%27%20y%3D%27-110%27%20width%3D%27360%27%20height%3D%27220%27%20rx%3D%2714%27%20fill%3D%27%23fff%27%20stroke%3D%27%235b3aa3%27%20stroke-width%3D%274%27%2F%3E%3Ccircle%20cx%3D%27-70%27%20cy%3D%27-30%27%20r%3D%2730%27%20fill%3D%27%23ffd56b%27%2F%3E%3Cpath%20d%3D%27M-180%2C110%20L-30%2C-10%20L80%2C60%20L180%2C-30%20L180%2C110%20Z%27%20fill%3D%27%2386d9b6%27%2F%3E%3Cpath%20d%3D%27M-130%2C80%20L-50%2C30%20L40%2C75%20L180%2C10%20L180%2C110%20L-180%2C110%20Z%27%20fill%3D%27%233d8c63%27%2F%3E%3Cg%20fill%3D%27%23fff%27%3E%3Cpath%20d%3D%27M150%2C-130%20L158%2C-110%20L178%2C-102%20L158%2C-94%20L150%2C-74%20L142%2C-94%20L122%2C-102%20L142%2C-110%20Z%27%2F%3E%3Cpath%20d%3D%27M-200%2C-150%20L-194%2C-136%20L-180%2C-130%20L-194%2C-124%20L-200%2C-110%20L-206%2C-124%20L-220%2C-130%20L-206%2C-136%20Z%27%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E", "objectives": "Use AI to create images for personal use — birthday cards, slides, social posts, family projects.", "target": "2026-07-15", "entries": [{"id": "e_c_d1_1", "date": "2026-05-20", "title": "Step 1 · Orient — what AI image tools are and which to start with", "ach": "Understand that AI image generators turn a text description into a picture, and pick one free tool to begin with. Good starting points: Microsoft Designer / Bing Image Creator (free, no install), Adobe Firefly (free credits, commercially safe), or the image feature inside ChatGPT or Gemini.", "prob": "Jumping straight into the most powerful tool (often Discord-based or paid) and feeling lost. You do not need that yet.", "less": "Every tool works the same way underneath: you describe, it draws. Start with the one that has the lowest barrier, then explore.", "act": "Open one free image tool and generate a single image from a one-line description, just to see the round trip work.", "tags": ["images", "getting-started", "beginner"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_d1_1", "label": "Microsoft Designer (free)", "url": "https://designer.microsoft.com"}, {"id": "w_d1_2", "label": "Adobe Firefly (free credits)", "url": "https://firefly.adobe.com"}], "docs": []}, {"id": "e_c_d1_2", "date": "2026-05-24", "title": "Step 2 · First hands-on — the four-part prompt: subject, style, composition, lighting", "ach": "Write your first structured prompt instead of a vague one. The reliable recipe is: Subject (what) + Style (how it looks) + Composition (framing/angle) + Lighting/Mood. Example: \"a tabby cat on a sunlit windowsill, soft watercolour illustration, close-up, warm afternoon light\".", "prob": "Writing three words (\"a cat\") and being disappointed. Vague prompts give generic images.", "less": "Specificity is the single biggest lever on image quality. Name the subject, the style, the framing, and the light.", "act": "Take one idea and generate it twice: once as a bare phrase, once with all four parts. Compare the two.", "tags": ["images", "prompting", "practical"], "photos": [], "audios": [], "vlinks": ["https://www.youtube.com/results?search_query=ai+image+prompt+basics+subject+style+lighting"], "weblinks": [{"id": "w_d1_3", "label": "ImageToPrompt - prompt fundamentals", "url": "https://www.imagetoprompt.dev/blog/"}], "docs": []}, {"id": "e_c_d1_3", "date": "2026-05-28", "title": "Step 3 · Build skill — iterate, and know the limits (hands, faces, text)", "ach": "Improve an image by changing one element at a time (swap the style, then the lighting, then the angle) rather than rewriting from scratch. Learn where current models still struggle: hands, faces of real people, and accurate text in the image.", "prob": "Expecting a perfect photo of a real person, or readable text on a sign. These are still weak spots.", "less": "AI images shine for backgrounds, illustrations, concepts, and decoration. For real people, photos still win. Iterate one variable at a time so you learn what each word does.", "act": "Pick one of your images and produce three controlled variations, changing only the style each time. Keep the best.", "tags": ["images", "iteration", "limits"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_d1_4", "label": "AI image generation - complete 2026 guide", "url": "https://aiwiner.com/ai-image-generation-the-complete-2026-guide-for-creating-stunning-visuals/"}], "docs": []}, {"id": "e_c_d1_4", "date": "2026-06-01", "title": "Step 4 · Apply & extend — a real project, and using it responsibly", "ach": "Use AI imagery for one genuine task: a birthday card, a slide background, a social post, or a family project. Learn the basics of responsible use: check each tool's terms before publishing, and prefer commercially-safe tools (e.g. Adobe Firefly) for anything public.", "prob": "Publishing commercially without checking the licence, or assuming every tool allows commercial use. They differ.", "less": "Match the tool to the job and the licence to the use. For private fun, anything goes; for public/commercial work, check the terms first.", "act": "Finish one real deliverable end to end and actually use it. Note which tool and which prompt style worked best for reuse later.", "tags": ["images", "project", "ethics"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_d1_5", "label": "Adobe Firefly (commercially safe)", "url": "https://firefly.adobe.com"}, {"id": "ln_gemini", "label": "Gemini (Google)", "url": "https://gemini.google.com"}], "docs": []}]}, {"id": "c_d2", "name": "Video generation & editing with AI", "hero": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20800%20500%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23e9edff%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23fbf0db%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%27800%27%20height%3D%27500%27%20fill%3D%27url(%23g)%27%2F%3E%3Crect%20x%3D%2790%27%20y%3D%27130%27%20width%3D%27620%27%20height%3D%27240%27%20rx%3D%2716%27%20fill%3D%27%232a2118%27%2F%3E%3Cg%20fill%3D%27%232a2118%27%20opacity%3D%271%27%3E%3Crect%20x%3D%2740%27%20y%3D%27130%27%20width%3D%2730%27%20height%3D%27240%27%20fill%3D%27%232a2118%27%2F%3E%3Crect%20x%3D%27730%27%20y%3D%27130%27%20width%3D%2730%27%20height%3D%27240%27%20fill%3D%27%232a2118%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27%23fbf0db%27%3E%3Crect%20x%3D%2742%27%20y%3D%27145%27%20width%3D%2726%27%20height%3D%2722%27%20rx%3D%273%27%2F%3E%3Crect%20x%3D%2742%27%20y%3D%27185%27%20width%3D%2726%27%20height%3D%2722%27%20rx%3D%273%27%2F%3E%3Crect%20x%3D%2742%27%20y%3D%27225%27%20width%3D%2726%27%20height%3D%2722%27%20rx%3D%273%27%2F%3E%3Crect%20x%3D%2742%27%20y%3D%27265%27%20width%3D%2726%27%20height%3D%2722%27%20rx%3D%273%27%2F%3E%3Crect%20x%3D%2742%27%20y%3D%27305%27%20width%3D%2726%27%20height%3D%2722%27%20rx%3D%273%27%2F%3E%3Crect%20x%3D%27732%27%20y%3D%27145%27%20width%3D%2726%27%20height%3D%2722%27%20rx%3D%273%27%2F%3E%3Crect%20x%3D%27732%27%20y%3D%27185%27%20width%3D%2726%27%20height%3D%2722%27%20rx%3D%273%27%2F%3E%3Crect%20x%3D%27732%27%20y%3D%27225%27%20width%3D%2726%27%20height%3D%2722%27%20rx%3D%273%27%2F%3E%3Crect%20x%3D%27732%27%20y%3D%27265%27%20width%3D%2726%27%20height%3D%2722%27%20rx%3D%273%27%2F%3E%3Crect%20x%3D%27732%27%20y%3D%27305%27%20width%3D%2726%27%20height%3D%2722%27%20rx%3D%273%27%2F%3E%3C%2Fg%3E%3Cpolygon%20points%3D%27340%2C200%20340%2C300%20440%2C250%27%20fill%3D%27%23f5a623%27%2F%3E%3C%2Fsvg%3E", "objectives": "Try the new AI video tools for short clips, captions, and editing helpers.", "target": "2026-08-15", "entries": [{"id": "e_c_d2_1", "date": "2026-05-24", "title": "Step 1 · Orient — what AI video can and cannot do today", "ach": "Understand the two very different things people mean by \"AI video\": (1) generating short clips from text/images (Runway, Pika, Google Veo, OpenAI Sora), and (2) AI-assisted editing of your own footage (captions, cuts, cleanup) in tools like CapCut or Descript. Know that generation is still short, expensive, and best for B-roll, not finished films.", "prob": "Expecting to type a sentence and get a polished three-minute video. Generation today is seconds-long and credit-hungry.", "less": "For most everyday needs, AI-assisted editing of real footage is far more useful than generation. Generation is best for short cinemagraphs, backgrounds, and social snippets.", "act": "Decide which of the two you actually need right now, and pick one tool in that category to try.", "tags": ["video", "getting-started", "beginner"], "photos": [], "audios": [], "vlinks": ["https://www.youtube.com/results?search_query=ai+video+tools+explained+beginner+2026"], "weblinks": [{"id": "w_d2_1", "label": "Runway", "url": "https://runwayml.com"}, {"id": "w_d2_2", "label": "CapCut (free, AI editing)", "url": "https://www.capcut.com"}], "docs": []}, {"id": "e_c_d2_2", "date": "2026-05-28", "title": "Step 2 · First hands-on — auto-captions on your own footage", "ach": "Take a real short video (even a phone clip) and add automatic captions with a free tool. This is the highest-value, lowest-risk first win in AI video.", "prob": "Trusting the captions blindly. AI mishears names, brands, and numbers.", "less": "AI captioning saves enormous time but always needs a proofread pass for names, dates, and numbers before you share.", "act": "Caption one short clip and correct the errors. Time how long it took versus typing captions by hand.", "tags": ["video", "captions", "practical"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_d2_3", "label": "CapCut auto-captions", "url": "https://www.capcut.com"}, {"id": "w_d2_4", "label": "Descript", "url": "https://www.descript.com"}], "docs": []}, {"id": "e_c_d2_3", "date": "2026-06-01", "title": "Step 3 · Build skill — generate a short clip and learn prompt + cost discipline", "ach": "Generate one short clip from a prompt and watch your free credits. Learn that clear, simple motion prompts (\"slow push-in on autumn leaves, gentle wind\") work better than complex scenes, and that longer/higher-quality output costs more.", "prob": "Burning all your free credits on ambitious prompts before you know what works.", "less": "Start with simple, single-action prompts. Test cheaply, then spend credits on the version you know will work.", "act": "Watch one tutorial first, then generate a single 3-5 second clip with a simple motion prompt.", "tags": ["video", "creative", "prompting"], "photos": [], "audios": [], "vlinks": ["https://www.youtube.com/results?search_query=AI+video+prompt+tips+runway+pika"], "weblinks": [{"id": "w_d2_5", "label": "Pika", "url": "https://pika.art"}, {"id": "w_d2_6", "label": "Google Veo", "url": "https://deepmind.google/technologies/veo"}], "docs": []}, {"id": "e_c_d2_4", "date": "2026-06-05", "title": "Step 4 · Apply & extend — one finished short for a real audience", "ach": "Combine the skills: take real footage, edit and caption it with AI help, optionally drop in one generated B-roll clip, and produce one finished short video you actually share (family, social, a project).", "prob": "Over-using generated clips so the video feels fake. A little goes a long way.", "less": "AI is a helper in a real editing workflow, not a replacement for it. Real footage + AI assistance beats fully-generated video for most personal use.", "act": "Publish or send one finished short. Note which AI steps saved the most time.", "tags": ["video", "project", "editing"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_d2_7", "label": "Descript (edit by editing text)", "url": "https://www.descript.com"}], "docs": []}]}, {"id": "c_d3", "name": "AI for trip planning", "hero": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20800%20500%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%237ec8e3%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23fdf6cf%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%27800%27%20height%3D%27500%27%20fill%3D%27url(%23g)%27%2F%3E%3Ccircle%20cx%3D%27620%27%20cy%3D%27130%27%20r%3D%2762%27%20fill%3D%27%23ffd56b%27%2F%3E%3Cg%20fill%3D%27%23fff%27%3E%3Cellipse%20cx%3D%27150%27%20cy%3D%27150%27%20rx%3D%2760%27%20ry%3D%2722%27%2F%3E%3Cellipse%20cx%3D%27200%27%20cy%3D%27130%27%20rx%3D%2740%27%20ry%3D%2716%27%2F%3E%3Cellipse%20cx%3D%27550%27%20cy%3D%27320%27%20rx%3D%2770%27%20ry%3D%2724%27%2F%3E%3Cellipse%20cx%3D%27620%27%20cy%3D%27340%27%20rx%3D%2750%27%20ry%3D%2718%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(330%2C260)%20rotate(-12)%27%3E%3Cpath%20d%3D%27M-80%2C0%20L80%2C-12%20L120%2C0%20L80%2C12%20Z%27%20fill%3D%27%23fff%27%2F%3E%3Cpath%20d%3D%27M-80%2C0%20L-50%2C-25%20L-30%2C-12%20L-30%2C12%20L-50%2C25%20Z%27%20fill%3D%27%23fff%27%2F%3E%3Cpath%20d%3D%27M40%2C-20%20L70%2C-40%20L100%2C-30%20L70%2C-10%20Z%27%20fill%3D%27%23fff%27%2F%3E%3Cpath%20d%3D%27M-80%2C0%20L-110%2C15%20L-130%2C8%20L-110%2C-2%20Z%27%20fill%3D%27%23fff%27%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%27M-50%2C460%20Q300%2C420%20400%2C440%20T%20900%2C440%27%20fill%3D%27none%27%20stroke%3D%27%232a7fa8%27%20stroke-width%3D%2710%27%20stroke-dasharray%3D%274%2010%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E", "objectives": "Use AI as a travel partner: itineraries, restaurant picks, local tips, language help.", "target": "2026-07-01", "entries": [{"id": "e_c_d3_1", "date": "2026-05-28", "title": "Step 1 · Orient — AI as a travel brainstorming partner, not a booking agent", "ach": "Understand that an AI chat assistant is excellent for drafting itineraries, suggesting areas to stay, and explaining local customs, but it does not have live prices or real-time availability and can be out of date on specific venues.", "prob": "Treating AI suggestions as confirmed facts and booking on them directly.", "less": "AI gives you a strong first draft and local context fast. Treat every specific name, price, and opening time as something to verify.", "act": "Pick a real or imagined trip and ask an AI for a rough day-by-day outline to see the shape of a good answer.", "tags": ["travel", "getting-started", "beginner"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "ln_claude", "label": "Claude (Anthropic)", "url": "https://claude.ai"}, {"id": "ln_gemini", "label": "Gemini (Google)", "url": "https://gemini.google.com"}], "docs": []}, {"id": "e_c_d3_2", "date": "2026-06-01", "title": "Step 2 · First hands-on — a detailed itinerary prompt with constraints", "ach": "Write a rich prompt that includes who is travelling, interests, pace, budget level, and constraints. Example: \"Plan 3 relaxed days in Kyoto for a couple in their 50s who love gardens and quiet temples, avoid crowds, include rough walking distances.\"", "prob": "Asking \"what should I do in X?\" and getting a generic tourist list.", "less": "The quality of a travel plan tracks the constraints you give: people, interests, pace, budget, and what to avoid.", "act": "Generate one itinerary with full constraints, then ask the AI to revise one day to be more relaxed. See how it adapts.", "tags": ["travel", "itinerary", "prompting"], "photos": [], "audios": [], "vlinks": ["https://www.youtube.com/results?search_query=ChatGPT+travel+itinerary+planning+tips"], "weblinks": [{"id": "ln_claude", "label": "Claude (Anthropic)", "url": "https://claude.ai"}, {"id": "ln_chatgpt", "label": "ChatGPT (OpenAI)", "url": "https://chat.openai.com"}, {"id": "ln_pplx", "label": "Perplexity", "url": "https://www.perplexity.ai"}], "docs": []}, {"id": "e_c_d3_3", "date": "2026-06-05", "title": "Step 3 · Build skill — verify, and use AI for on-the-ground help", "ach": "Cross-check AI suggestions against current sources (official sites, maps, reviews) and learn to use AI live while travelling: translating menus and signs, practising key phrases, and getting quick local etiquette tips.", "prob": "Arriving to find a \"recommended\" restaurant closed or moved, because the model's information was stale.", "less": "Always confirm restaurants, hours, and tickets before relying on them. On the road, AI is a great translator and phrasebook.", "act": "Take your draft itinerary and verify three specific places against their official pages or maps. Fix anything outdated.", "tags": ["travel", "verification", "language"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_d3_1", "label": "Google Translate", "url": "https://translate.google.com"}, {"id": "ln_pplx", "label": "Perplexity", "url": "https://www.perplexity.ai"}], "docs": []}, {"id": "e_c_d3_4", "date": "2026-06-09", "title": "Step 4 · Apply & extend — a complete, verified trip plan", "ach": "Produce one trip plan you would actually use: AI-drafted, human-verified, with a short packing/etiquette note and a few backup options per day in case something is closed.", "prob": "A plan with no slack, so one closed venue derails the day.", "less": "The best AI travel plan is a verified draft with backups, not a rigid script. Build in alternatives.", "act": "Finalise one realistic plan with at least one backup per day, ready to use on a real trip.", "tags": ["travel", "project", "planning"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "ln_claude", "label": "Claude (Anthropic)", "url": "https://claude.ai"}], "docs": []}]}, {"id": "c_d4", "name": "English learning with AI", "hero": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20800%20500%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23e2f6ee%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23fff1e0%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%27800%27%20height%3D%27500%27%20fill%3D%27url(%23g)%27%2F%3E%3Cg%20transform%3D%27translate(400%2C260)%27%3E%3Cpath%20d%3D%27M-200%2C-80%20Q-100%2C-100%200%2C-70%20Q100%2C-100%20200%2C-80%20L200%2C90%20Q100%2C70%200%2C100%20Q-100%2C70%20-200%2C90%20Z%27%20fill%3D%27%23fff%27%20stroke%3D%27%233d8c63%27%20stroke-width%3D%274%27%2F%3E%3Cpath%20d%3D%27M0%2C-70%20L0%2C100%27%20stroke%3D%27%233d8c63%27%20stroke-width%3D%273%27%2F%3E%3Cg%20stroke%3D%27%239ca%27%20stroke-width%3D%272%27%3E%3Cline%20x1%3D%27-170%27%20y1%3D%27-50%27%20x2%3D%27-30%27%20y2%3D%27-50%27%2F%3E%3Cline%20x1%3D%27-170%27%20y1%3D%27-28%27%20x2%3D%27-30%27%20y2%3D%27-28%27%2F%3E%3Cline%20x1%3D%27-170%27%20y1%3D%27-6%27%20x2%3D%27-30%27%20y2%3D%27-6%27%2F%3E%3Cline%20x1%3D%27-170%27%20y1%3D%2716%27%20x2%3D%27-30%27%20y2%3D%2716%27%2F%3E%3Cline%20x1%3D%27-170%27%20y1%3D%2738%27%20x2%3D%27-30%27%20y2%3D%2738%27%2F%3E%3Cline%20x1%3D%27-170%27%20y1%3D%2760%27%20x2%3D%27-30%27%20y2%3D%2760%27%2F%3E%3Cline%20x1%3D%2730%27%20y1%3D%27-50%27%20x2%3D%27170%27%20y2%3D%27-50%27%2F%3E%3Cline%20x1%3D%2730%27%20y1%3D%27-28%27%20x2%3D%27170%27%20y2%3D%27-28%27%2F%3E%3Cline%20x1%3D%2730%27%20y1%3D%27-6%27%20x2%3D%27170%27%20y2%3D%27-6%27%2F%3E%3Cline%20x1%3D%2730%27%20y1%3D%2716%27%20x2%3D%27170%27%20y2%3D%2716%27%2F%3E%3Cline%20x1%3D%2730%27%20y1%3D%2738%27%20x2%3D%27170%27%20y2%3D%2738%27%2F%3E%3Cline%20x1%3D%2730%27%20y1%3D%2760%27%20x2%3D%27170%27%20y2%3D%2760%27%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(620%2C140)%27%3E%3Cpath%20d%3D%27M-70%2C-40%20Q-90%2C-40%20-90%2C-20%20L-90%2C30%20Q-90%2C50%20-70%2C50%20L-30%2C50%20L-15%2C75%20L-10%2C50%20L60%2C50%20Q80%2C50%2080%2C30%20L80%2C-20%20Q80%2C-40%2060%2C-40%20Z%27%20fill%3D%27%23f5a623%27%20stroke%3D%27%235a3a00%27%20stroke-width%3D%273%27%2F%3E%3Ctext%20x%3D%27-5%27%20y%3D%2725%27%20font-family%3D%27Georgia%2Cserif%27%20font-size%3D%2738%27%20fill%3D%27%235a3a00%27%20font-style%3D%27italic%27%20text-anchor%3D%27middle%27%3EHi!%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fsvg%3E", "objectives": "Use AI as a tireless English tutor: conversation practice, writing correction, vocabulary, listening.", "target": "2026-09-30", "entries": [{"id": "e_c_d4_1", "date": "2026-06-01", "title": "Step 1 · Orient — AI as a patient, always-available language partner", "ach": "Understand the roles AI can play in language learning: conversation partner, writing editor, vocabulary explainer, and grammar checker. Its key advantage is zero embarrassment and infinite patience.", "prob": "Expecting AI to replace a teacher entirely, or to reliably grade your pronunciation (it largely cannot).", "less": "AI is a brilliant drill and practice partner. For accent and real conversation pressure, you still need humans eventually.", "act": "Have one short text or voice exchange with an AI in English, on any everyday topic, just to start.", "tags": ["english", "getting-started", "speaking"], "photos": [], "audios": [], "vlinks": ["https://www.youtube.com/results?search_query=learn+english+with+ChatGPT+conversation+practice"], "weblinks": [{"id": "ln_claude", "label": "Claude (Anthropic)", "url": "https://claude.ai"}, {"id": "ln_chatgpt", "label": "ChatGPT (OpenAI)", "url": "https://chat.openai.com"}], "docs": []}, {"id": "e_c_d4_2", "date": "2026-06-05", "title": "Step 2 · First hands-on — daily 15-minute speaking practice", "ach": "Build a small daily habit: 15 minutes of spoken or written practice with an AI, using a role-play scenario (a job interview, ordering food, a phone call). Ask it to correct your grammar afterwards.", "prob": "Practising sporadically. Language gains come from short, consistent sessions, not occasional long ones.", "less": "Consistency beats intensity. A daily 15-minute scenario with feedback compounds quickly.", "act": "Do three days of a 15-minute role-play in a row and track it. Notice what corrections repeat.", "tags": ["english", "speaking", "habit"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "ln_chatgpt", "label": "ChatGPT (OpenAI)", "url": "https://chat.openai.com"}, {"id": "ln_gemini", "label": "Gemini (Google)", "url": "https://gemini.google.com"}], "docs": []}, {"id": "e_c_d4_3", "date": "2026-06-09", "title": "Step 3 · Build skill — AI as a targeted writing editor", "ach": "Use a precise editing prompt that teaches, not just fixes: \"Show me the top 3 things to improve in this paragraph, each with the rewrite, and keep my voice.\" Then learn from each correction instead of just copying it.", "prob": "Letting AI over-edit until the writing loses your voice and you learn nothing.", "less": "Ask for limited, targeted feedback and an explanation. The goal is to learn the pattern, not to launder the text.", "act": "Write 100 words, run them through the top-3 editing prompt, and note the single most common mistake to watch for.", "tags": ["english", "writing", "feedback"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_d4_1", "label": "Grammarly", "url": "https://www.grammarly.com"}, {"id": "w_d4_2", "label": "DeepL", "url": "https://www.deepl.com"}, {"id": "ln_gemini", "label": "Gemini (Google)", "url": "https://gemini.google.com"}], "docs": []}, {"id": "e_c_d4_4", "date": "2026-06-13", "title": "Step 4 · Apply & extend — a balanced study routine", "ach": "Combine the pieces into a weekly routine: speaking practice, writing with feedback, vocabulary review, and listening to real native content (podcasts, videos) that AI can summarise or quiz you on.", "prob": "Only ever talking to the AI, and never consuming real native English or speaking with real people.", "less": "AI is the practice scaffold; real input and real conversation are the goal. Use AI to prepare for and reflect on human interaction.", "act": "Design one realistic weekly plan mixing AI practice with at least one piece of real native content, and start week one.", "tags": ["english", "routine", "listening"], "photos": [], "audios": [], "vlinks": ["https://www.youtube.com/results?search_query=comprehensible+input+learn+english+podcast"], "weblinks": [{"id": "ln_claude", "label": "Claude (Anthropic)", "url": "https://claude.ai"}], "docs": []}]}]}, {"id": "t_ai", "name": "Learning AI", "color": "var(--violet)", "open": true, "cards": [{"id": "c_ai1", "name": "Using AI in daily work", "hero": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20800%20500%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fff1e0%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ffe6ec%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%27800%27%20height%3D%27500%27%20fill%3D%27url(%23g)%27%2F%3E%3Cg%3E%3Cpath%20d%3D%27M120%2C180%20Q120%2C140%20160%2C140%20L380%2C140%20Q420%2C140%20420%2C180%20L420%2C260%20Q420%2C300%20380%2C300%20L240%2C300%20L200%2C340%20L210%2C300%20L160%2C300%20Q120%2C300%20120%2C260%20Z%27%20fill%3D%27%23fff%27%20stroke%3D%27%23e0a458%27%20stroke-width%3D%274%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27220%27%20r%3D%2710%27%20fill%3D%27%23e0a458%27%2F%3E%3Ccircle%20cx%3D%27270%27%20cy%3D%27220%27%20r%3D%2710%27%20fill%3D%27%23e0a458%27%2F%3E%3Ccircle%20cx%3D%27340%27%20cy%3D%27220%27%20r%3D%2710%27%20fill%3D%27%23e0a458%27%2F%3E%3Cpath%20d%3D%27M680%2C250%20Q680%2C210%20640%2C210%20L450%2C210%20Q410%2C210%20410%2C250%20L410%2C330%20Q410%2C370%20450%2C370%20L580%2C370%20L620%2C410%20L610%2C370%20L640%2C370%20Q680%2C370%20680%2C330%20Z%27%20fill%3D%27%237c6bd0%27%20stroke%3D%27%233d2466%27%20stroke-width%3D%274%27%2F%3E%3Cg%20stroke%3D%27%23fff%27%20stroke-width%3D%276%27%20stroke-linecap%3D%27round%27%3E%3Cline%20x1%3D%27450%27%20y1%3D%27265%27%20x2%3D%27620%27%20y2%3D%27265%27%2F%3E%3Cline%20x1%3D%27450%27%20y1%3D%27295%27%20x2%3D%27600%27%20y2%3D%27295%27%2F%3E%3Cline%20x1%3D%27450%27%20y1%3D%27325%27%20x2%3D%27580%27%20y2%3D%27325%27%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E", "objectives": "Get comfortable with the major AI chat assistants and use them for real tasks every day for two weeks.", "target": "2026-06-30", "entries": [{"id": "e_c_ai1_1", "date": "2026-05-18", "title": "Step 1 · Orient — meet the major assistants and what each is good at", "ach": "Create free accounts on the major AI assistants and learn their rough strengths: Claude for nuanced writing and long documents, ChatGPT as a flexible all-rounder, Gemini for Google-ecosystem and current info, Perplexity for fact-finding with sources.", "prob": "Assuming there is one \"best\" AI. There is only the best for a given job.", "less": "Pick one daily driver and keep one other for second opinions. The free tiers cover most casual use.", "act": "Sign up for at least two assistants and ask all of them the same real question. Notice how the answers differ.", "tags": ["getting-started", "tools", "comparison"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "ln_claude", "label": "Claude (Anthropic)", "url": "https://claude.ai"}, {"id": "ln_chatgpt", "label": "ChatGPT (OpenAI)", "url": "https://chat.openai.com"}, {"id": "ln_gemini", "label": "Gemini (Google)", "url": "https://gemini.google.com"}, {"id": "ln_pplx", "label": "Perplexity", "url": "https://www.perplexity.ai"}], "docs": []}, {"id": "e_c_ai1_2", "date": "2026-05-22", "title": "Step 2 · First hands-on — one real task a day for a week", "ach": "Use AI for one genuine task each day: draft a difficult email, summarise a long article, plan a meeting, rewrite something for clarity. The goal is to build the reflex of reaching for AI on real work.", "prob": "Reading about AI instead of using it. Skill comes only from real tasks.", "less": "Specificity beats length in every request: state who it is for, the purpose, the tone, and the format you want.", "act": "Do one real task with AI every day for seven days and jot which tool was best for what.", "tags": ["productivity", "habit", "writing"], "photos": [], "audios": [], "vlinks": ["https://www.youtube.com/results?search_query=practical+ChatGPT+uses+everyday+work"], "weblinks": [{"id": "ln_claude", "label": "Claude (Anthropic)", "url": "https://claude.ai"}, {"id": "ln_chatgpt", "label": "ChatGPT (OpenAI)", "url": "https://chat.openai.com"}, {"id": "ln_gemini", "label": "Gemini (Google)", "url": "https://gemini.google.com"}, {"id": "ln_pplx", "label": "Perplexity", "url": "https://www.perplexity.ai"}], "docs": []}, {"id": "e_c_ai1_3", "date": "2026-05-26", "title": "Step 3 · Build skill — the read, summarise, quiz study loop", "ach": "Learn a repeatable knowledge workflow: paste a long article or chapter, ask for a 3-bullet summary, then ask the AI to quiz you on it. This turns passive reading into active recall.", "prob": "Trusting the summary instead of the source, and skipping the original entirely.", "less": "AI is a study partner, not a replacement for reading. Read the original at least once; let AI test your understanding.", "act": "Run the read - summarise - quiz loop on one real article and see which points the quiz catches that you had skimmed.", "tags": ["study", "summarise", "habit"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "ln_claude", "label": "Claude (Anthropic)", "url": "https://claude.ai"}, {"id": "ln_gemini", "label": "Gemini (Google)", "url": "https://gemini.google.com"}], "docs": []}, {"id": "e_c_ai1_4", "date": "2026-05-30", "title": "Step 4 · Apply & extend — build your personal AI toolkit and habits", "ach": "Settle on a daily driver plus a backup, save a few reusable prompts you return to, and learn the golden rule of trust: verify anything important, because confident AI answers can still be wrong.", "prob": "Subscribing to everything, or relying on a single tool for facts without ever checking.", "less": "A small, well-understood toolkit plus a habit of verification beats chasing every new model.", "act": "Write down your chosen daily driver, your backup, and three reusable prompts you will keep.", "tags": ["tools", "workflow", "verification"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "ln_pplx", "label": "Perplexity", "url": "https://www.perplexity.ai"}, {"id": "ln_claude", "label": "Claude (Anthropic)", "url": "https://claude.ai"}], "docs": []}]}, {"id": "c_ai2", "name": "Prompt engineering", "hero": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20800%20500%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23f1ebfb%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23e9edff%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%27800%27%20height%3D%27500%27%20fill%3D%27url(%23g)%27%2F%3E%3Cg%20transform%3D%27translate(280%2C260)%27%20fill%3D%27%236b46c1%27%3E%3Ccircle%20r%3D%2780%27%20fill%3D%27%23fff%27%20stroke%3D%27%236b46c1%27%20stroke-width%3D%278%27%2F%3E%3Crect%20x%3D%27-12%27%20y%3D%27-110%27%20width%3D%2724%27%20height%3D%2730%27%20transform%3D%27rotate(0)%27%2F%3E%3Crect%20x%3D%27-12%27%20y%3D%27-110%27%20width%3D%2724%27%20height%3D%2730%27%20transform%3D%27rotate(60)%27%2F%3E%3Crect%20x%3D%27-12%27%20y%3D%27-110%27%20width%3D%2724%27%20height%3D%2730%27%20transform%3D%27rotate(120)%27%2F%3E%3Crect%20x%3D%27-12%27%20y%3D%27-110%27%20width%3D%2724%27%20height%3D%2730%27%20transform%3D%27rotate(180)%27%2F%3E%3Crect%20x%3D%27-12%27%20y%3D%27-110%27%20width%3D%2724%27%20height%3D%2730%27%20transform%3D%27rotate(240)%27%2F%3E%3Crect%20x%3D%27-12%27%20y%3D%27-110%27%20width%3D%2724%27%20height%3D%2730%27%20transform%3D%27rotate(300)%27%2F%3E%3Ccircle%20r%3D%2725%27%20fill%3D%27%236b46c1%27%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%27translate(520%2C200)%27%20fill%3D%27%233d8c63%27%3E%3Ccircle%20r%3D%2755%27%20fill%3D%27%23fff%27%20stroke%3D%27%233d8c63%27%20stroke-width%3D%276%27%2F%3E%3Crect%20x%3D%27-9%27%20y%3D%27-75%27%20width%3D%2718%27%20height%3D%2722%27%20transform%3D%27rotate(0)%27%2F%3E%3Crect%20x%3D%27-9%27%20y%3D%27-75%27%20width%3D%2718%27%20height%3D%2722%27%20transform%3D%27rotate(60)%27%2F%3E%3Crect%20x%3D%27-9%27%20y%3D%27-75%27%20width%3D%2718%27%20height%3D%2722%27%20transform%3D%27rotate(120)%27%2F%3E%3Crect%20x%3D%27-9%27%20y%3D%27-75%27%20width%3D%2718%27%20height%3D%2722%27%20transform%3D%27rotate(180)%27%2F%3E%3Crect%20x%3D%27-9%27%20y%3D%27-75%27%20width%3D%2718%27%20height%3D%2722%27%20transform%3D%27rotate(240)%27%2F%3E%3Crect%20x%3D%27-9%27%20y%3D%27-75%27%20width%3D%2718%27%20height%3D%2722%27%20transform%3D%27rotate(300)%27%2F%3E%3Ccircle%20r%3D%2717%27%20fill%3D%27%233d8c63%27%2F%3E%3C%2Fg%3E%3Ctext%20x%3D%27620%27%20y%3D%27400%27%20font-family%3D%27Georgia%2Cserif%27%20font-size%3D%2780%27%20fill%3D%27%232a2118%27%20opacity%3D%27.4%27%3E%7B%20%7D%3C%2Ftext%3E%3C%2Fsvg%3E", "objectives": "Learn the patterns that make AI outputs reliably good: role + task + context + format + examples.", "target": "2026-07-15", "entries": [{"id": "e_c_ai2_1", "date": "2026-05-22", "title": "Step 1 · Orient — what prompt engineering really is", "ach": "Understand prompt engineering as clear communication, not magic words. The core idea: treat the AI like a brilliant new colleague with zero context, and give it the structure it needs to succeed.", "prob": "Hunting for secret \"magic\" phrases instead of writing clearly.", "less": "Good prompts are good architecture, not clever decoration. Clarity and structure beat tricks.", "act": "Take one vague prompt you wrote recently and rewrite it to be specific about goal, context, and desired output.", "tags": ["prompting", "foundations"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_ai2_1", "label": "Anthropic free prompt engineering course", "url": "https://github.com/anthropics/prompt-eng-interactive-tutorial"}, {"id": "w_ai2_2", "label": "Anthropic prompting docs", "url": "https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview"}], "docs": []}, {"id": "e_c_ai2_2", "date": "2026-05-26", "title": "Step 2 · First hands-on — the role + task + context + format pattern", "ach": "Learn the highest-impact structure: give the AI a Role, a clear Task, the Context it needs, and the Format you want back. Example: \"Act as a senior editor. Rewrite this paragraph for clarity, keep my voice, return only the rewrite.\"", "prob": "Giving a task with no role, no context, and no format, then getting vague output.", "less": "Telling the AI who it is and what format you want, before the task, removes most vague-output problems.", "act": "For one day, make every prompt include role, task, context, and format. Compare results to your old style.", "tags": ["prompting", "pattern", "writing"], "photos": [], "audios": [], "vlinks": ["https://www.youtube.com/results?search_query=prompt+engineering+role+task+context+format"], "weblinks": [{"id": "w_ai2_3", "label": "OpenAI prompt engineering guide", "url": "https://platform.openai.com/docs/guides/prompt-engineering"}, {"id": "ln_claude", "label": "Claude (Anthropic)", "url": "https://claude.ai"}, {"id": "w_ai2_g", "label": "Gemini prompt design strategies", "url": "https://ai.google.dev/gemini-api/docs/prompting-strategies"}], "docs": []}, {"id": "e_c_ai2_3", "date": "2026-05-30", "title": "Step 3 · Build skill — show, don't tell: few-shot examples and step-by-step", "ach": "Learn two power techniques: (1) few-shot examples - paste 2-3 examples of the input/output you want and the model matches the pattern; (2) chain-of-thought - for math, logic, or multi-step problems, ask the model to \"think step by step\" before answering.", "prob": "Writing long paragraphs of instructions when 2-3 examples would teach the pattern instantly.", "less": "Examples are the cheapest, most powerful technique. For anything requiring reasoning, give the model room to think first.", "act": "Build one reusable template prompt with 2-3 baked-in examples for a task you repeat, and test it.", "tags": ["prompting", "few-shot", "reasoning"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_ai2_4", "label": "Anthropic prompting docs - examples & CoT", "url": "https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview"}], "docs": []}, {"id": "e_c_ai2_4", "date": "2026-06-03", "title": "Step 4 · Apply & extend — structure, iteration, and a prompt library", "ach": "Pull it together: use clear structure (some models like XML-style tags or headed sections), iterate on prompts that underperform rather than abandoning them, and save your best prompts in a personal library for reuse.", "prob": "Rewriting a good prompt from scratch each time instead of saving and refining the ones that work.", "less": "Treat prompts as reusable assets. Structure, iterate, and keep a library - that is what separates casual users from fluent ones.", "act": "Start a prompt library file and add your three best prompts, each with a note on when to use it.", "tags": ["prompting", "workflow", "iteration"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_ai2_5", "label": "Anthropic free interactive course", "url": "https://github.com/anthropics/prompt-eng-interactive-tutorial"}], "docs": []}]}, {"id": "c_ai3", "name": "Building with LLM APIs", "hero": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20800%20500%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%232a2218%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%234a3a25%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%27800%27%20height%3D%27500%27%20fill%3D%27url(%23g)%27%2F%3E%3Cg%20font-family%3D%27Spline%20Sans%20Mono%2C%20monospace%27%20font-size%3D%2744%27%20fill%3D%27%2386d9b6%27%3E%3Ctext%20x%3D%27100%27%20y%3D%27200%27%3E%26lt%3B%2F%26gt%3B%3C%2Ftext%3E%3Ctext%20x%3D%27240%27%20y%3D%27280%27%20fill%3D%27%23ffd56b%27%3E%7B%20%7D%3C%2Ftext%3E%3Ctext%20x%3D%27400%27%20y%3D%27200%27%20fill%3D%27%237ec8e3%27%3E%3D%26gt%3B%3C%2Ftext%3E%3Ctext%20x%3D%27540%27%20y%3D%27280%27%20fill%3D%27%23ff7a9c%27%3E(%20)%3C%2Ftext%3E%3C%2Fg%3E%3Cg%20stroke%3D%27%23fff%27%20stroke-width%3D%273%27%20opacity%3D%27.6%27%3E%3Cline%20x1%3D%27130%27%20y1%3D%27380%27%20x2%3D%27550%27%20y2%3D%27380%27%2F%3E%3Cline%20x1%3D%27130%27%20y1%3D%27410%27%20x2%3D%27400%27%20y2%3D%27410%27%2F%3E%3C%2Fg%3E%3Crect%20x%3D%27560%27%20y%3D%27362%27%20width%3D%274%27%20height%3D%2728%27%20fill%3D%27%23fff%27%3E%3Canimate%20attributeName%3D%27opacity%27%20values%3D%271%3B0%3B1%27%20dur%3D%271s%27%20repeatCount%3D%27indefinite%27%2F%3E%3C%2Frect%3E%3C%2Fsvg%3E", "objectives": "Move from chatting to coding: call an LLM from a script, build one small useful tool.", "target": "2026-08-01", "entries": [{"id": "e_c_ai3_1", "date": "2026-05-26", "title": "Step 1 · Orient — from chatting to calling an API", "ach": "Understand the leap from a chat window to code: an API lets your own program send a prompt to a model and get a response back, so you can automate tasks and build tools. You will need a little Python (or any language) and an API key.", "prob": "Thinking you need to be an expert programmer. A first API call is about ten lines.", "less": "The chat box and the API talk to the same models. The API just lets you do it from code, repeatably.", "act": "Skim one official quickstart and read a 10-line example end to end, even before running it.", "tags": ["api", "getting-started", "python"], "photos": [], "audios": [], "vlinks": ["https://www.youtube.com/results?search_query=first+LLM+API+call+python+beginner"], "weblinks": [{"id": "w_ai3_1", "label": "Anthropic API quickstart", "url": "https://docs.claude.com/en/docs/get-started"}, {"id": "w_ai3_2", "label": "OpenAI API docs", "url": "https://platform.openai.com/docs"}, {"id": "w_ai3_g1", "label": "Gemini API docs", "url": "https://ai.google.dev/gemini-api/docs"}], "docs": []}, {"id": "e_c_ai3_2", "date": "2026-05-30", "title": "Step 2 · First hands-on — your first API call (and keeping your key safe)", "ach": "Get a minimal script talking to a model: import the library, load your key, send a message, print the reply. Crucially, learn to store the API key in an environment variable or .env file, never hard-coded in source.", "prob": "Pasting your API key directly into the code (and worse, committing it). Keys are secrets and cost money if leaked.", "less": "Never put an API key in source code. Use environment variables or a .env file from the very first script.", "act": "Run one minimal script that returns a model reply, with the key loaded from the environment.", "tags": ["api", "python", "security"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_ai3_3", "label": "Anthropic API - first request", "url": "https://docs.claude.com/en/docs/get-started"}, {"id": "w_ai3_4", "label": "Google AI Studio (Gemini API)", "url": "https://aistudio.google.com"}], "docs": []}, {"id": "e_c_ai3_3", "date": "2026-06-03", "title": "Step 3 · Build skill — a small useful tool, and handling limits", "ach": "Build one genuinely useful script - e.g. a tool that cleans a messy CSV, or summarises a folder of notes. Learn about the context limit (you cannot send unlimited text) and the normal pattern of chunking large input into pieces.", "prob": "Sending a huge file in one call and hitting the context limit, then giving up instead of chunking.", "less": "LLMs are great glue for tasks too small for a full pipeline but too tedious by hand. Chunking large input is a normal, expected pattern.", "act": "Write one 30-50 line script that does a real task you care about, handling input in chunks if needed.", "tags": ["api", "data", "practical"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_ai3_5", "label": "Anthropic API cookbook", "url": "https://github.com/anthropics/anthropic-cookbook"}], "docs": []}, {"id": "e_c_ai3_4", "date": "2026-06-07", "title": "Step 4 · Apply & extend — streaming, tool use, and where to go next", "ach": "Explore the next layer: streaming responses (text appears as it is generated), tool/function calling (the model can call your code or fetch data), and the idea of building small agents. Know where the official cookbooks and guides live.", "prob": "Trying to build a complex agent before the basics of a single reliable call are solid.", "less": "Master one clean, reliable API call first. Streaming, tools, and agents are layers you add on a solid foundation.", "act": "Read about streaming and tool use, then add one of them (e.g. streaming) to your existing script.", "tags": ["api", "tools", "streaming"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_ai3_6", "label": "Anthropic tool use guide", "url": "https://docs.claude.com/en/docs/build-with-claude/tool-use"}, {"id": "w_ai3_7", "label": "Perplexity API", "url": "https://docs.perplexity.ai"}, {"id": "w_ai3_g2", "label": "Gemini API quickstart", "url": "https://ai.google.dev/gemini-api/docs/quickstart"}], "docs": []}]}, {"id": "c_ai4", "name": "How AI actually works", "hero": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20800%20500%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23e9edff%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23f1ebfb%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%27800%27%20height%3D%27500%27%20fill%3D%27url(%23g)%27%2F%3E%3Cg%20stroke%3D%27%239b7ce0%27%20stroke-width%3D%271.5%27%20opacity%3D%27.6%27%3E%3Cline%20x1%3D%27200%27%20y1%3D%27120%27%20x2%3D%27400%27%20y2%3D%2790%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27120%27%20x2%3D%27400%27%20y2%3D%27145%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27120%27%20x2%3D%27400%27%20y2%3D%27200%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27120%27%20x2%3D%27400%27%20y2%3D%27255%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27120%27%20x2%3D%27400%27%20y2%3D%27310%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27190%27%20x2%3D%27400%27%20y2%3D%2790%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27190%27%20x2%3D%27400%27%20y2%3D%27145%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27190%27%20x2%3D%27400%27%20y2%3D%27200%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27190%27%20x2%3D%27400%27%20y2%3D%27255%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27190%27%20x2%3D%27400%27%20y2%3D%27310%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27260%27%20x2%3D%27400%27%20y2%3D%2790%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27260%27%20x2%3D%27400%27%20y2%3D%27145%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27260%27%20x2%3D%27400%27%20y2%3D%27200%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27260%27%20x2%3D%27400%27%20y2%3D%27255%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27260%27%20x2%3D%27400%27%20y2%3D%27310%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27330%27%20x2%3D%27400%27%20y2%3D%2790%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27330%27%20x2%3D%27400%27%20y2%3D%27145%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27330%27%20x2%3D%27400%27%20y2%3D%27200%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27330%27%20x2%3D%27400%27%20y2%3D%27255%27%2F%3E%3Cline%20x1%3D%27200%27%20y1%3D%27330%27%20x2%3D%27400%27%20y2%3D%27310%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%2790%27%20x2%3D%27600%27%20y2%3D%27150%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%2790%27%20x2%3D%27600%27%20y2%3D%27250%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%2790%27%20x2%3D%27600%27%20y2%3D%27350%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%27145%27%20x2%3D%27600%27%20y2%3D%27150%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%27145%27%20x2%3D%27600%27%20y2%3D%27250%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%27145%27%20x2%3D%27600%27%20y2%3D%27350%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%27200%27%20x2%3D%27600%27%20y2%3D%27150%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%27200%27%20x2%3D%27600%27%20y2%3D%27250%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%27200%27%20x2%3D%27600%27%20y2%3D%27350%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%27255%27%20x2%3D%27600%27%20y2%3D%27150%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%27255%27%20x2%3D%27600%27%20y2%3D%27250%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%27255%27%20x2%3D%27600%27%20y2%3D%27350%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%27310%27%20x2%3D%27600%27%20y2%3D%27150%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%27310%27%20x2%3D%27600%27%20y2%3D%27250%27%2F%3E%3Cline%20x1%3D%27400%27%20y1%3D%27310%27%20x2%3D%27600%27%20y2%3D%27350%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27%23fff%27%20stroke%3D%27%235b3aa3%27%20stroke-width%3D%273%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27120%27%20r%3D%2722%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27190%27%20r%3D%2722%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27260%27%20r%3D%2722%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27330%27%20r%3D%2722%27%2F%3E%3Ccircle%20cx%3D%27400%27%20cy%3D%2790%27%20r%3D%2722%27%2F%3E%3Ccircle%20cx%3D%27400%27%20cy%3D%27145%27%20r%3D%2722%27%2F%3E%3Ccircle%20cx%3D%27400%27%20cy%3D%27200%27%20r%3D%2722%27%2F%3E%3Ccircle%20cx%3D%27400%27%20cy%3D%27255%27%20r%3D%2722%27%2F%3E%3Ccircle%20cx%3D%27400%27%20cy%3D%27310%27%20r%3D%2722%27%2F%3E%3Ccircle%20cx%3D%27600%27%20cy%3D%27150%27%20r%3D%2722%27%2F%3E%3Ccircle%20cx%3D%27600%27%20cy%3D%27250%27%20r%3D%2722%27%2F%3E%3Ccircle%20cx%3D%27600%27%20cy%3D%27350%27%20r%3D%2722%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E", "objectives": "Understand at a working level: what a neural network is, what 'training' means, why LLMs sometimes hallucinate.", "target": "2026-09-30", "entries": [{"id": "e_c_ai4_1", "date": "2026-05-30", "title": "Step 1 · Orient — the one-sentence mental model", "ach": "Grasp the core idea in plain language: a large language model is a system that predicts the next chunk of text, over and over, based on patterns learned from enormous amounts of text. That single mechanism produces everything you see.", "prob": "Imagining the AI \"looks things up\" or \"understands\" like a person. It is predicting likely next words.", "less": "Everything an LLM does is next-token prediction at scale. Holding that one idea makes all its strengths and quirks make sense.", "act": "Watch one short, visual explainer of what an LLM is before touching any deeper material.", "tags": ["theory", "foundations", "mental-model"], "photos": [], "audios": [], "vlinks": ["https://www.youtube.com/results?search_query=3blue1brown+large+language+models+explained+briefly"], "weblinks": [{"id": "w_ai4_1", "label": "3Blue1Brown - LLMs explained briefly", "url": "https://www.3blue1brown.com/lessons/mini-llm/"}, {"id": "w_ai4_p", "label": "Perplexity (sourced answers)", "url": "https://www.perplexity.ai"}], "docs": []}, {"id": "e_c_ai4_2", "date": "2026-06-03", "title": "Step 2 · First hands-on — neural networks: the building block", "ach": "Learn what a neural network is: layers of simple units (\"neurons\") with adjustable weights, trained to recognise patterns. Start with 3Blue1Brown's visual series, which builds intuition before any heavy maths.", "prob": "Getting scared off by equations (especially backpropagation) on the first pass.", "less": "Visual intuition carries you a long way before you need the maths. Watch the whole series first, then revisit for detail.", "act": "Watch the first 3Blue1Brown neural networks video and write a two-sentence summary of what a \"layer\" does.", "tags": ["theory", "neural-nets", "video"], "photos": [], "audios": [], "vlinks": ["https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi"], "weblinks": [{"id": "w_ai4_2", "label": "3Blue1Brown - Neural Networks series", "url": "https://www.3blue1brown.com/topics/neural-networks"}], "docs": []}, {"id": "e_c_ai4_3", "date": "2026-06-07", "title": "Step 3 · Build skill — transformers, and why models hallucinate", "ach": "Understand the transformer (the architecture behind modern LLMs) at a conceptual level - especially the \"attention\" idea that lets context change a word's meaning. Then understand hallucination: because the model predicts plausible text and has no built-in truth-check, it can sound confident and still be wrong.", "prob": "Believing a fluent, confident answer must be correct. Fluency is not truth.", "less": "Treat an LLM like a confident, well-read intern: fast and useful, but every important fact needs verification.", "act": "Watch one transformers explainer, then deliberately catch the AI in a factual error and verify it against a real source.", "tags": ["theory", "transformers", "hallucination"], "photos": [], "audios": [], "vlinks": ["https://www.youtube.com/watch?v=zjkBMFhNj_g"], "weblinks": [{"id": "w_ai4_3", "label": "3Blue1Brown - Transformers", "url": "https://www.3blue1brown.com/lessons/gpt"}, {"id": "w_ai4_4", "label": "Karpathy - Intro to LLMs (1 hr)", "url": "https://www.youtube.com/watch?v=zjkBMFhNj_g"}], "docs": []}, {"id": "e_c_ai4_4", "date": "2026-06-11", "title": "Step 4 · Apply & extend — a structured free course to go deeper", "ach": "Commit to one structured free course to consolidate everything: Andrew Ng's Machine Learning Specialization for fundamentals, fast.ai for a hands-on practical route, or Hugging Face Learn for working with real models. Schedule it in small daily slots.", "prob": "Trying to binge a large course in one sitting and burning out.", "less": "Thirty minutes a day beats four hours on a Sunday. Pick one course, schedule it, and protect the slot.", "act": "Enrol in one course and complete its first module this week, at a fixed daily time.", "tags": ["course", "commitment", "ml"], "photos": [], "audios": [], "vlinks": [], "weblinks": [{"id": "w_ai4_5", "label": "Andrew Ng - Machine Learning (Coursera)", "url": "https://www.coursera.org/specializations/machine-learning-introduction"}, {"id": "w_ai4_6", "label": "fast.ai (free practical course)", "url": "https://course.fast.ai"}, {"id": "w_ai4_7", "label": "Hugging Face Learn", "url": "https://huggingface.co/learn"}], "docs": []}]}]}], "_meta": {"template": true, "appVersion": "v1.2 preview"}}</script>
+
+<script type="text/babel" data-presets="react">
+const {useState, useEffect, useRef} = React;
+
+function loadTemplate(){
+  try{
+    var el = document.getElementById('journal-template');
+    var t = JSON.parse(el.textContent);
+    // strip the template marker so a user's saved copy isn't flagged as template
+    if(t._meta){ t = Object.assign({}, t); delete t._meta.template; }
+    return t;
+  }catch(e){ return {titles:[]}; }
+}
+function blankData(){ return {titles:[]}; }
+function loadData(){ return blankData(); }
+function localDateStr(dt){
+  // LOCAL calendar date (not UTC) so the filename matches the user's wall clock.
+  var y=dt.getFullYear(), m=('0'+(dt.getMonth()+1)).slice(-2), d=('0'+dt.getDate()).slice(-2);
+  return y+'-'+m+'-'+d;
+}
+function sanitizeName(n){
+  return (n||'Untitled-Journal').replace(/\.json$/i,'').replace(/[^\w\-\u4e00-\u9fff]+/g,'-').replace(/^-+|-+$/g,'') || 'Untitled-Journal';
+}
+function saveJSON(data, filename){
+  var savedAt = new Date();
+  var stamped = Object.assign({}, data, {_meta:{
+    savedAt: savedAt.toISOString(),
+    appVersion: typeof APP_VERSION === 'string' ? APP_VERSION : 'unknown'
+  }});
+  if(stamped._meta) delete stamped._meta.template;
+  var json = JSON.stringify(stamped);
+  var blob = new Blob([json], {type:'application/json'});
+  var url = URL.createObjectURL(blob);
+  // filename is provided verbatim by the caller; just ensure a .json extension.
+  var fn = String(filename||'Untitled-Journal').trim();
+  if(!/\.json$/i.test(fn)) fn += '.json';
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = fn;
+  a.click();
+  URL.revokeObjectURL(url);
+  return {filename: fn, savedAt: savedAt, sizeKB: Math.round(blob.size/1024)};
+}
+
+/* Photo compression: resize on upload to keep journal file small.
+   Default ~1600px wide @ JPEG quality 80% typically takes a 4 MB phone photo
+   down to ~400 KB with no journal-relevant quality loss. */
+function compressPhoto(file, maxDim, quality){
+  maxDim = maxDim || 1600;
+  quality = quality || 0.80;
+  return new Promise(function(resolve, reject){
+    // If it's not an image (e.g. HEIC isn't supported by canvas), fall back to raw read
+    if(!file.type || file.type.indexOf('image/') !== 0){
+      var fr0 = new FileReader();
+      fr0.onload = function(){resolve({dataURL:fr0.result, originalSize:file.size, compressedSize:file.size, skipped:true});};
+      fr0.onerror = function(){reject(new Error('Could not read file'));};
+      fr0.readAsDataURL(file);
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(e){
+      var img = new Image();
+      img.onload = function(){
+        try{
+          var w = img.naturalWidth, h = img.naturalHeight;
+          var scale = 1;
+          // Resize only if needed; preserve aspect ratio against the longer edge
+          if(Math.max(w,h) > maxDim){
+            scale = maxDim / Math.max(w,h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          // White background — JPEG has no alpha, transparent PNGs would otherwise go black
+          ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h);
+          ctx.drawImage(img, 0, 0, w, h);
+          var dataURL = canvas.toDataURL('image/jpeg', quality);
+          // Estimate compressed size from base64 length (3/4 of length minus header)
+          var compressedSize = Math.floor((dataURL.length - 'data:image/jpeg;base64,'.length) * 3 / 4);
+          resolve({
+            dataURL: dataURL,
+            originalSize: file.size,
+            compressedSize: compressedSize,
+            originalW: img.naturalWidth, originalH: img.naturalHeight,
+            newW: w, newH: h,
+            skipped: false
+          });
+        }catch(err){reject(err);}
+      };
+      img.onerror = function(){reject(new Error('Could not decode image. Format may be unsupported (e.g. HEIC).'));};
+      img.src = e.target.result;
+    };
+    reader.onerror = function(){reject(new Error('Could not read file'));};
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadJSON(file, onLoad){
+  var r = new FileReader();
+  r.onload = function(){
+    try{
+      var data = JSON.parse(r.result);
+      onLoad(data);
+    }catch(e){
+      alert('Could not read this file.');
+    }
+  };
+  r.readAsText(file);
+}
+
+const uid = function(){return Math.random().toString(36).slice(2,9);};
+const today = function(){return new Date().toISOString().slice(0,10);};
+// Format a Date in a fixed English style (so the app shows AM/PM, not the
+// device-locale equivalent like the Chinese 上午/下午). Falls back gracefully.
+const fmtTime = function(d){
+  // Fixed ISO-style stamp: YYYY-MM-DD HH:MM:SS, locale-independent
+  // (so it never shows the device locale's AM/PM or Chinese 上午/下午,
+  // and the date matches the 2026-08-15 form used throughout the app).
+  try{
+    var dt = new Date(d);
+    if(isNaN(dt.getTime())) return String(d);
+    var p = function(n){ return (n<10?'0':'') + n; };
+    return dt.getFullYear() + '-' + p(dt.getMonth()+1) + '-' + p(dt.getDate())
+      + ' ' + p(dt.getHours()) + ':' + p(dt.getMinutes()) + ':' + p(dt.getSeconds());
+  }catch(e){ return String(d); }
+};
+
+// Pick a tint from the bright top palette, stable per id (hash -> index).
+var TINTS = [
+  {bg:'var(--tint-peach)', bd:'var(--tintb-peach)'},
+  {bg:'var(--tint-pink)',  bd:'var(--tintb-pink)'},
+  {bg:'var(--tint-peri)',  bd:'var(--tintb-peri)'},
+  {bg:'var(--tint-mint)',  bd:'var(--tintb-mint)'},
+  {bg:'var(--tint-lemon)', bd:'var(--tintb-lemon)'},
+  {bg:'var(--tint-lilac)', bd:'var(--tintb-lilac)'}
+];
+function tintFor(id){
+  var s = String(id||''), h = 0;
+  for(var i=0;i<s.length;i++){ h = (h*31 + s.charCodeAt(i)) >>> 0; }
+  return TINTS[h % TINTS.length];
+}
+
+const NOTE_FIELDS = [
+  {k:'ach', label:'Achievements', c:'var(--ach)'},
+  {k:'prob', label:'Problems',    c:'var(--prob)'},
+  {k:'less', label:'Lessons',     c:'var(--less)'},
+  {k:'act',  label:'Actions',     c:'var(--act)'},
+];
+
+function autoGrow(el){
+  if(!el) return;
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+
+function Lightbox({src, name, onClose}){
+  useEffect(function(){
+    var fn = function(e){if(e.key==='Escape')onClose();};
+    document.addEventListener('keydown', fn);
+    return function(){document.removeEventListener('keydown', fn);};
+  },[]);
+  var dlName = name || ('photo_'+Date.now()+'.'+extFromDataURI(src,'jpg'));
+  return(
+    <div className="lightbox" onClick={onClose}>
+      <button className="lb-x" onClick={onClose}>&#xd7;</button>
+      <a className="lb-dl" href={src} download={dlName} title="Download" onClick={function(e){e.stopPropagation();}}>&#8595;</a>
+      <img src={src} onClick={function(e){e.stopPropagation();}} alt="photo"/>
+    </div>
+  );
+}
+
+function Thumb({src, name, onRemove}){
+  const [view, setView] = useState(false);
+  return(
+    <div className="media-wrap">
+      <div className="media-thumb" style={{backgroundImage:'url('+src+')'}}
+        onClick={function(){setView(true);}}/>
+      <button className="rm" onClick={function(e){e.stopPropagation();onRemove();}}>&#xd7;</button>
+      {view && <Lightbox src={src} name={name} onClose={function(){setView(false);}}/>}
+    </div>
+  );
+}
+
+function VideoPreview({url}){
+  if(!url || !url.trim()) return null;
+  const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/))([A-Za-z0-9_-]{11})/);
+  if(yt) return(
+    <div className="vlink-preview">
+      <iframe className="vlink-frame"
+        src={'https://www.youtube-nocookie.com/embed/'+yt[1]+'?rel=0&modestbranding=1'}
+        title="YouTube video"
+        frameBorder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerPolicy="strict-origin-when-cross-origin"
+        allowFullScreen/>
+      <a className="vlink-ext" href={url} target="_blank" rel="noopener" style={{borderTop:'1px solid var(--line)'}}>
+        &#8599; Open on YouTube (if embed fails)
+      </a>
+    </div>
+  );
+  return(
+    <div className="vlink-preview">
+      <a className="vlink-ext" href={url} target="_blank" rel="noopener">&#9654; Open video</a>
+    </div>
+  );
+}
+
+/* ============ EXPORT HELPERS ============ */
+function slugify(s){
+  return (s||'untitled').toString()
+    .replace(/[\/\\<>:"|?*]/g,'')
+    .replace(/\s+/g,'_').slice(0,60) || 'untitled';
+}
+
+function dataURIToBlob(dataURI){
+  try{
+    var parts = dataURI.split(',');
+    var byteString = atob(parts[1]);
+    var mimeMatch = parts[0].match(/^data:([^;]+);/);
+    var mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+    var ab = new ArrayBuffer(byteString.length);
+    var ia = new Uint8Array(ab);
+    for(var i=0;i<byteString.length;i++) ia[i]=byteString.charCodeAt(i);
+    return new Blob([ab], {type:mime});
+  }catch(e){return null;}
+}
+
+function extFromDataURI(dataURI, fallback){
+  var m = dataURI.match(/^data:([^;]+);/);
+  if(!m) return fallback || 'bin';
+  var t = m[1].toLowerCase();
+  if(t==='image/jpeg') return 'jpg';
+  if(t==='image/png') return 'png';
+  if(t==='image/webp') return 'webp';
+  if(t==='image/gif') return 'gif';
+  if(t==='audio/mpeg' || t==='audio/mp3') return 'mp3';
+  if(t==='audio/wav') return 'wav';
+  if(t==='audio/x-m4a' || t==='audio/m4a' || t==='audio/mp4') return 'm4a';
+  return fallback || (t.split('/')[1] || 'bin');
+}
+
+function entryToMarkdown(en, withMediaURIs){
+  var md = '';
+  var heading = en.date || '(undated)';
+  if(en.title && en.title.trim()) heading += ' \u2014 ' + en.title.trim();
+  md += '## ' + heading + '\n\n';
+  if(en.tags && en.tags.length){
+    md += '**Tags:** ' + en.tags.join(' ') + '\n\n';
+  }
+  [['ach','Achievements'],['prob','Problems'],['less','Lessons'],['act','Actions']].forEach(function(p){
+    if(en[p[0]] && en[p[0]].trim()){
+      md += '### ' + p[1] + '\n\n' + en[p[0]].trim() + '\n\n';
+    }
+  });
+  if(en.photos && en.photos.length){
+    md += '### Photos\n\n';
+    en.photos.forEach(function(p, i){
+      if(withMediaURIs){
+        md += '![photo ' + (i+1) + '](' + p + ')\n\n';
+      } else {
+        md += '- photo_' + (i+1) + '.' + extFromDataURI(p, 'jpg') + '\n';
+      }
+    });
+    if(!withMediaURIs) md += '\n';
+  }
+  if(en.audios && en.audios.length){
+    md += '### Audio\n\n';
+    en.audios.forEach(function(a){
+      md += '- \ud83c\udfb5 ' + a.name + (a.size ? ' (' + fmtSize(a.size) + ')' : '') + '\n';
+    });
+    md += '\n';
+  }
+  var validVlinks = (en.vlinks||[]).filter(function(v){return v && v.trim();});
+  if(validVlinks.length){
+    md += '### Video links\n\n';
+    validVlinks.forEach(function(v){md += '- ' + v + '\n';});
+    md += '\n';
+  }
+  var validWL = (en.weblinks||[]).filter(function(w){return w && w.url && w.url.trim();});
+  if(validWL.length){
+    md += '### Web links\n\n';
+    validWL.forEach(function(w){
+      md += '- [' + (w.label || w.url) + '](' + w.url + ')\n';
+    });
+    md += '\n';
+  }
+  if(en.docs && en.docs.length){
+    md += '### Documents\n\n';
+    en.docs.forEach(function(d){
+      md += '- \ud83d\udcc4 ' + d.name + (d.size ? ' (' + fmtSize(d.size) + ')' : '') + '\n';
+    });
+    md += '\n';
+  }
+  md += '---\n\n';
+  return md;
+}
+
+function cardToMarkdown(card, sectionName, withMediaURIs){
+  var md = '# ' + card.name + '\n\n';
+  if(sectionName) md += '**Section:** ' + sectionName + '  \n';
+  if(card.target) md += '**Target date:** ' + card.target + '  \n';
+  if(card.objectives && card.objectives.trim()){
+    md += '**Objectives:** ' + card.objectives.trim() + '  \n';
+  }
+  md += '**Entries:** ' + card.entries.length + '  \n';
+  md += '**Exported:** ' + fmtTime(new Date()) + '\n\n';
+  if(card.hero && withMediaURIs){
+    md += '![cover](' + card.hero + ')\n\n';
+  } else if(card.hero && !withMediaURIs){
+    md += '_Cover: cover.' + extFromDataURI(card.hero, 'jpg') + '_\n\n';
+  }
+  md += '---\n\n';
+  card.entries.forEach(function(en){md += entryToMarkdown(en, withMediaURIs);});
+  return md;
+}
+
+function sectionToMarkdown(section, withMediaURIs){
+  var md = '# Section: ' + section.name + '\n\n';
+  md += '**Cards:** ' + section.cards.length + '  \n';
+  md += '**Exported:** ' + fmtTime(new Date()) + '\n\n---\n\n';
+  section.cards.forEach(function(c){
+    md += cardToMarkdown(c, section.name, withMediaURIs);
+    md += '\n';
+  });
+  return md;
+}
+
+function downloadBlob(blob, filename){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(function(){URL.revokeObjectURL(url);}, 1000);
+}
+
+function exportMarkdown(textMd, baseName){
+  var blob = new Blob([textMd], {type:'text/markdown;charset=utf-8'});
+  downloadBlob(blob, slugify(baseName) + '.md');
+}
+
+function addMediaToZipFolder(folder, card){
+  // hero
+  if(card.hero){
+    var heroBlob = dataURIToBlob(card.hero);
+    if(heroBlob) folder.file('cover.' + extFromDataURI(card.hero,'jpg'), heroBlob);
+  }
+  // entry media
+  card.entries.forEach(function(en){
+    var date = en.date || 'undated';
+    (en.photos||[]).forEach(function(p, i){
+      var blob = dataURIToBlob(p);
+      if(blob) folder.file('photos/' + date + '_photo_' + (i+1) + '.' + extFromDataURI(p,'jpg'), blob);
+    });
+    (en.audios||[]).forEach(function(a){
+      var blob = dataURIToBlob(a.src);
+      if(blob) folder.file('audio/' + a.name, blob);
+    });
+    (en.docs||[]).forEach(function(d){
+      var blob = dataURIToBlob(d.src);
+      if(blob) folder.file('documents/' + d.name, blob);
+    });
+  });
+}
+
+function exportCardAsZip(card, sectionName, setBusy){
+  setBusy('Loading ZIP library...');
+  return loadScript('https://unpkg.com/jszip@3.10.1/dist/jszip.min.js').then(function(){
+    setBusy('Building ZIP...');
+    var zip = new window.JSZip();
+    var folder = zip.folder(slugify(card.name));
+    addMediaToZipFolder(folder, card);
+    folder.file('index.md', cardToMarkdown(card, sectionName, false));
+    return zip.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+  }).then(function(blob){
+    setBusy(null);
+    downloadBlob(blob, slugify(card.name) + '.zip');
+  }).catch(function(e){
+    setBusy(null);
+    alert('ZIP export failed: ' + e.message);
+  });
+}
+
+function exportSectionAsZip(section, setBusy){
+  setBusy('Loading ZIP library...');
+  return loadScript('https://unpkg.com/jszip@3.10.1/dist/jszip.min.js').then(function(){
+    setBusy('Building ZIP...');
+    var zip = new window.JSZip();
+    var rootFolder = zip.folder(slugify(section.name));
+    section.cards.forEach(function(c){
+      var cardFolder = rootFolder.folder(slugify(c.name));
+      addMediaToZipFolder(cardFolder, c);
+      cardFolder.file('index.md', cardToMarkdown(c, section.name, false));
+    });
+    rootFolder.file('section.md', sectionToMarkdown(section, false));
+    return zip.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+  }).then(function(blob){
+    setBusy(null);
+    downloadBlob(blob, slugify(section.name) + '.zip');
+  }).catch(function(e){
+    setBusy(null);
+    alert('ZIP export failed: ' + e.message);
+  });
+}
+
+
+function getDomain(url){
+  try{
+    var u = new URL(url);
+    return u.hostname.replace(/^www\./,'');
+  }catch(e){ return ''; }
+}
+function fmtSize(bytes){
+  if(!bytes && bytes!==0) return '';
+  if(bytes<1024) return bytes+' B';
+  if(bytes<1024*1024) return (bytes/1024).toFixed(1)+' KB';
+  return (bytes/1024/1024).toFixed(2)+' MB';
+}
+function docKind(name){
+  var ext = (name||'').toLowerCase().split('.').pop();
+  if(ext==='pdf') return {kind:'pdf', icon:'\ud83d\udcd5', label:'PDF'};
+  if(ext==='docx'||ext==='doc') return {kind:'docx', icon:'\ud83d\udcd8', label:'Word'};
+  if(ext==='xlsx'||ext==='xls') return {kind:'xlsx', icon:'\ud83d\udcd7', label:'Excel'};
+  if(ext==='pptx'||ext==='ppt') return {kind:'pptx', icon:'\ud83d\udcd9', label:'PowerPoint'};
+  if(ext==='csv') return {kind:'text', icon:'\ud83d\udcc4', label:'CSV'};
+  if(ext==='txt'||ext==='md'||ext==='json') return {kind:'text', icon:'\ud83d\udcc4', label:ext.toUpperCase()};
+  return {kind:'other', icon:'\ud83d\udcce', label:ext.toUpperCase()};
+}
+
+var _scriptPromises = {};
+function loadScript(src){
+  if(_scriptPromises[src]) return _scriptPromises[src];
+  _scriptPromises[src] = new Promise(function(res,rej){
+    var s = document.createElement('script');
+    s.src = src; s.async = true;
+    s.onload = function(){res();};
+    s.onerror = function(){rej(new Error('Failed to load '+src));};
+    document.head.appendChild(s);
+  });
+  return _scriptPromises[src];
+}
+
+function PdfView({doc}){
+  return <iframe src={doc.src} title={doc.name}/>;
+}
+function TextView({doc}){
+  const [text, setText] = useState('Loading...');
+  useEffect(function(){
+    fetch(doc.src).then(function(r){return r.text();}).then(setText).catch(function(e){setText('Failed to read.');});
+  },[doc.src]);
+  return <div className="text-render">{text}</div>;
+}
+function DocxView({doc}){
+  const [html, setHtml] = useState(null);
+  const [err, setErr] = useState(null);
+  useEffect(function(){
+    loadScript('https://unpkg.com/mammoth@1.6.0/mammoth.browser.min.js')
+      .then(function(){return fetch(doc.src);})
+      .then(function(r){return r.arrayBuffer();})
+      .then(function(buf){return window.mammoth.convertToHtml({arrayBuffer:buf});})
+      .then(function(result){setHtml(result.value || '<p><i>(document is empty)</i></p>');})
+      .catch(function(e){setErr('Could not render this Word document: '+e.message);});
+  },[doc.src]);
+  if(err) return <div className="fallback"><h3>Word document</h3><p>{err}</p><p>You can still download it using the button above.</p></div>;
+  if(html===null) return <div className="loading">Loading Word viewer... (first time only, fetches a small library)</div>;
+  return <div className="docx-render" dangerouslySetInnerHTML={{__html:html}}/>;
+}
+function XlsxView({doc}){
+  const [sheets, setSheets] = useState(null);
+  const [err, setErr] = useState(null);
+  useEffect(function(){
+    loadScript('https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js')
+      .then(function(){return fetch(doc.src);})
+      .then(function(r){return r.arrayBuffer();})
+      .then(function(buf){
+        var wb = window.XLSX.read(new Uint8Array(buf), {type:'array'});
+        var out = wb.SheetNames.map(function(n){
+          return {name:n, html:window.XLSX.utils.sheet_to_html(wb.Sheets[n])};
+        });
+        setSheets(out);
+      })
+      .catch(function(e){setErr('Could not render this spreadsheet: '+e.message);});
+  },[doc.src]);
+  if(err) return <div className="fallback"><h3>Excel spreadsheet</h3><p>{err}</p><p>You can still download it using the button above.</p></div>;
+  if(sheets===null) return <div className="loading">Loading Excel viewer... (first time only, fetches a small library)</div>;
+  return(
+    <div className="xlsx-render">
+      {sheets.map(function(s,i){return(
+        <div key={i}>
+          {sheets.length>1 && <h4>Sheet: {s.name}</h4>}
+          <div dangerouslySetInnerHTML={{__html:s.html}}/>
+        </div>
+      );})}
+    </div>
+  );
+}
+function FallbackView({doc, kind}){
+  return(
+    <div className="fallback">
+      <h3>{kind.label} document</h3>
+      <p>This file type can't be previewed inline.</p>
+      <p>Tap the download button above to open it in its native application.</p>
+    </div>
+  );
+}
+
+function DocViewer({doc, onClose}){
+  useEffect(function(){
+    var fn = function(e){if(e.key==='Escape')onClose();};
+    document.addEventListener('keydown', fn);
+    return function(){document.removeEventListener('keydown', fn);};
+  },[]);
+  const k = docKind(doc.name);
+  var body;
+  if(k.kind==='pdf') body = <PdfView doc={doc}/>;
+  else if(k.kind==='docx') body = <DocxView doc={doc}/>;
+  else if(k.kind==='xlsx') body = <XlsxView doc={doc}/>;
+  else if(k.kind==='text') body = <TextView doc={doc}/>;
+  else body = <FallbackView doc={doc} kind={k}/>;
+
+  return(
+    <div className="doc-viewer-scrim" onMouseDown={function(e){if(e.target===e.currentTarget)onClose();}}>
+      <div className="doc-viewer" onMouseDown={function(e){e.stopPropagation();}}>
+        <div className="doc-viewer-head">
+          <span className="icon">{k.icon}</span>
+          <div className="info">
+            <div className="n">{doc.name}</div>
+            <div className="m">{k.label}{doc.size ? ' \u00b7 '+fmtSize(doc.size) : ''}</div>
+          </div>
+          <a className="dl" href={doc.src} download={doc.name}>&#8595; Download</a>
+        </div>
+        <div className="doc-viewer-body">{body}</div>
+        <div className="doc-viewer-foot">
+          <button className="close-btn" onClick={onClose}>Close</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AudioRow({audio, onRemove}){
+  const [loop, setLoop] = useState(false);
+  const audioRef = useRef();
+  function toggleLoop(){
+    const next = !loop;
+    setLoop(next);
+    // Apply to the live element immediately (loop attribute on <audio>)
+    if(audioRef.current) audioRef.current.loop = next;
+  }
+  return(
+    <div className="audio-row">
+      <div className="audio-row-top">
+        <span className="aname" title={audio.name}>{audio.name||'audio'}</span>
+        {audio.size ? <span className="asize">{fmtSize(audio.size)}</span> : null}
+      </div>
+      <div className="audio-row-bottom">
+        <audio ref={audioRef} controls src={audio.src} preload="metadata" loop={loop}/>
+        <button
+          className={'a-repeat'+(loop?' active':'')}
+          onClick={toggleLoop}
+          title={loop ? 'Repeat is ON — click to stop looping' : 'Repeat OFF — click to loop'}>&#128257;</button>
+        <a className="a-dl" href={audio.src} download={audio.name||'audio.mp3'} title="Download">&#8595;</a>
+        <button className="rmv" onClick={onRemove} title="Remove">&#xd7;</button>
+      </div>
+    </div>
+  );
+}
+
+function Journal({card, sectionName, onChange, onClose}){
+  const heroInput = useRef();
+  const [viewingDoc, setViewingDoc] = useState(null);
+  const [busyMsg, setBusyMsg] = useState(null);
+  const upd = function(p){
+    // No-op guard (see updEntry): skip writes where the patch matches current values.
+    var changed = false;
+    for(var key in p){
+      if(JSON.stringify(card[key]) !== JSON.stringify(p[key])){ changed = true; break; }
+    }
+    if(!changed) return;
+    onChange(Object.assign({}, card, p));
+  };
+  const updEntry = function(eid, p){
+    // No-op guard: if every field in the patch already equals the current value,
+    // skip the update. Prevents spurious onChange events (focus, IME, autofill,
+    // browser extensions) from writing identical data and falsely flagging "unsaved".
+    var target = card.entries.find(function(e){return e.id===eid;});
+    if(target){
+      var changed = false;
+      for(var key in p){
+        if(JSON.stringify(target[key]) !== JSON.stringify(p[key])){ changed = true; break; }
+      }
+      if(!changed) return;
+    }
+    upd({entries: card.entries.map(function(e){return e.id===eid?Object.assign({},e,p):e;})});
+  };
+
+  function addEntry(){
+    upd({entries:[{id:uid(),date:today(),title:'',ach:'',prob:'',less:'',act:'',photos:[],vlinks:[''],weblinks:[],audios:[],docs:[],tags:[]}].concat(card.entries)});
+  }
+  function delEntry(eid){
+    if(confirm('Delete this entry?')) upd({entries:card.entries.filter(function(e){return e.id!==eid;})});
+  }
+  function setHero(e){
+    const f=e.target.files[0]; if(!f)return;
+    e.target.value='';
+    if(f.size > 20*1024*1024){alert('Image too large \u2014 please use one under 20 MB.');return;}
+    setBusyMsg('Resizing cover image...');
+    compressPhoto(f, 1600, 0.82).then(function(result){
+      setBusyMsg(null);
+      upd({hero: result.dataURL});
+    }).catch(function(err){
+      setBusyMsg(null);
+      alert('Could not process image: ' + err.message);
+    });
+  }
+  function addPhotos(eid, e){
+    const files=[].slice.call(e.target.files); e.target.value='';
+    if(files.length===0) return;
+    const ent = card.entries.find(function(x){return x.id===eid;});
+
+    setBusyMsg('Resizing ' + files.length + ' photo' + (files.length>1?'s':'') + '...');
+    var totalOriginal = 0, totalCompressed = 0;
+    var resultsInOrder = new Array(files.length);
+    var completed = 0;
+
+    files.forEach(function(f, idx){
+      if(f.size > 20*1024*1024){
+        alert('"'+f.name+'" is too large ('+fmtSize(f.size)+'). Max 20 MB per photo. Skipping.');
+        resultsInOrder[idx] = null;
+        completed++;
+        checkDone();
+        return;
+      }
+      compressPhoto(f, 1600, 0.80).then(function(result){
+        totalOriginal += result.originalSize || 0;
+        totalCompressed += result.compressedSize || 0;
+        resultsInOrder[idx] = result.dataURL;
+        completed++;
+        checkDone();
+      }).catch(function(err){
+        alert('Could not process "'+f.name+'": ' + err.message);
+        resultsInOrder[idx] = null;
+        completed++;
+        checkDone();
+      });
+    });
+
+    function checkDone(){
+      if(completed < files.length) return;
+      setBusyMsg(null);
+      const accepted = resultsInOrder.filter(function(d){return d;});
+      if(accepted.length === 0) return;
+      // Use a fresh entry reference at apply-time to avoid stale closure
+      onChange(Object.assign({}, card, {
+        entries: card.entries.map(function(e){
+          if(e.id !== eid) return e;
+          return Object.assign({}, e, {photos: (e.photos||[]).concat(accepted)});
+        })
+      }));
+      // Console hint (helpful when checking compression ratio in dev tools)
+      if(totalOriginal > 0 && console && console.log){
+        var ratio = totalOriginal / totalCompressed;
+        console.log('Photo compression: ' + fmtSize(totalOriginal) + ' \u2192 ' + fmtSize(totalCompressed) + ' (' + ratio.toFixed(1) + 'x smaller)');
+      }
+    }
+  }
+  function rmPhoto(eid, idx){
+    const ent=card.entries.find(function(x){return x.id===eid;});
+    updEntry(eid,{photos:ent.photos.filter(function(_,i){return i!==idx;})});
+  }
+  function updVlink(eid, idx, val){
+    const ent=card.entries.find(function(x){return x.id===eid;});
+    const vl=(ent.vlinks||['']).slice(); vl[idx]=val;
+    updEntry(eid,{vlinks:vl});
+  }
+  function addVlink(eid){
+    const ent=card.entries.find(function(x){return x.id===eid;});
+    updEntry(eid,{vlinks:(ent.vlinks||['']).concat([''])});
+  }
+  function rmVlink(eid, idx){
+    const ent=card.entries.find(function(x){return x.id===eid;});
+    updEntry(eid,{vlinks:ent.vlinks.filter(function(_,i){return i!==idx;})});
+  }
+  function addAudios(eid, e){
+    const files=[].slice.call(e.target.files); e.target.value='';
+    const ent = card.entries.find(function(x){return x.id===eid;});
+    files.forEach(function(f){
+      if(f.size>15*1024*1024){alert('Audio file too large (max 15 MB). Trim or compress.');return;}
+      const r=new FileReader();
+      r.onload=function(){
+        updEntry(eid,{audios:(ent.audios||[]).concat([{src:r.result,name:f.name}])});
+      };
+      r.readAsDataURL(f);
+    });
+  }
+  function rmAudio(eid, idx){
+    const ent=card.entries.find(function(x){return x.id===eid;});
+    updEntry(eid,{audios:(ent.audios||[]).filter(function(_,i){return i!==idx;})});
+  }
+  function addTag(eid, raw){
+    if(!raw || !raw.trim()) return;
+    // normalize: lowercase, strip spaces, ensure leading #
+    var t = raw.trim().toLowerCase().replace(/\s+/g,'-');
+    if(t.charAt(0)!=='#') t = '#'+t;
+    const ent = card.entries.find(function(x){return x.id===eid;});
+    if((ent.tags||[]).indexOf(t)>=0) return;
+    updEntry(eid,{tags:(ent.tags||[]).concat([t])});
+  }
+  function rmTag(eid, tag){
+    const ent = card.entries.find(function(x){return x.id===eid;});
+    updEntry(eid,{tags:(ent.tags||[]).filter(function(t){return t!==tag;})});
+  }
+  function addWeblink(eid){
+    const ent = card.entries.find(function(x){return x.id===eid;});
+    updEntry(eid,{weblinks:(ent.weblinks||[]).concat([{label:'', url:''}])});
+  }
+  function updWeblink(eid, idx, patch){
+    const ent = card.entries.find(function(x){return x.id===eid;});
+    const wl = (ent.weblinks||[]).slice();
+    wl[idx] = Object.assign({}, wl[idx]||{label:'',url:''}, patch);
+    updEntry(eid,{weblinks:wl});
+  }
+  function rmWeblink(eid, idx){
+    const ent = card.entries.find(function(x){return x.id===eid;});
+    updEntry(eid,{weblinks:(ent.weblinks||[]).filter(function(_,i){return i!==idx;})});
+  }
+  function addDocs(eid, e){
+    const files=[].slice.call(e.target.files); e.target.value='';
+    const ent = card.entries.find(function(x){return x.id===eid;});
+    files.forEach(function(f){
+      if(f.size > 5*1024*1024){
+        alert('"'+f.name+'" is too large ('+fmtSize(f.size)+'). Max 5 MB per document. For larger files, paste a Drive/Dropbox link in Web links instead.');
+        return;
+      }
+      if(f.size > 1024*1024){
+        if(!confirm('"'+f.name+'" is '+fmtSize(f.size)+'. Embedding it will add about '+fmtSize(Math.ceil(f.size*1.35))+' to your journal file. Continue?')){
+          return;
+        }
+      }
+      const r = new FileReader();
+      r.onload = function(){
+        updEntry(eid, {docs: (ent.docs||[]).concat([{
+          name: f.name,
+          type: f.type || '',
+          size: f.size,
+          src: r.result
+        }])});
+      };
+      r.readAsDataURL(f);
+    });
+  }
+  function rmDoc(eid, idx){
+    const ent = card.entries.find(function(x){return x.id===eid;});
+    updEntry(eid,{docs:(ent.docs||[]).filter(function(_,i){return i!==idx;})});
+  }
+  function deleteCard(){
+    if(confirm('Delete this card "'+card.name+'" and all its entries? This cannot be undone.')){
+      onChange(null);
+      onClose();
+    }
+  }
+
+  return(
+    <div className="scrim" onMouseDown={function(e){if(e.target===e.currentTarget)onClose();}}>
+      <div className="modal" onMouseDown={function(e){e.stopPropagation();}}>
+        <div className={'modal-hero'+(card.hero?'':' ph')}
+          style={card.hero?{backgroundImage:'url("'+card.hero+'")'}:{}}>
+          <div className="grad"/>
+          <button className="modal-x" onClick={onClose}>&#xd7;</button>
+          <button className="btn tiny heroset" onClick={function(){heroInput.current.click();}}>Cover</button>
+          <input type="file" accept="image/*" ref={heroInput} onChange={setHero} style={{display:'none'}}/>
+          {sectionName && <span className="hero-section">{sectionName}</span>}
+          <div className="htitle">
+            <input value={card.name} onChange={function(e){upd({name:e.target.value});}} placeholder="Title"/>
+          </div>
+        </div>
+
+        <div className="modal-body">
+          <div className="fixed-fields">
+            <div className="field full">
+              <label>Objectives</label>
+              <textarea rows="2" value={card.objectives||''} placeholder="What is this pursuit aiming at?"
+                onChange={function(e){upd({objectives:e.target.value});}}/>
+            </div>
+            <div className="field">
+              <label>Target date</label>
+              <input type="date" value={card.target||''} onChange={function(e){upd({target:e.target.value});}}/>
+            </div>
+            <div className="field">
+              <label>Entries</label>
+              <input disabled value={card.entries.length+' logged'} style={{opacity:.55}}/>
+            </div>
+          </div>
+
+          <div className="entries-head"><h4>Activity log</h4></div>
+          <button className="addentry" onClick={addEntry}>+ New dated entry</button>
+          <div style={{height:12}}/>
+
+          {card.entries.length===0 &&
+            <div className="empty">No entries yet — tap above to add one.</div>}
+
+          {card.entries.map(function(en){return(
+            <div className="entry" key={en.id}>
+              <div className="entry-top">
+                <input type="date" value={en.date}
+                  onChange={function(e){updEntry(en.id,{date:e.target.value});}}/>
+                <span className="sp"/>
+                <span className="del" onClick={function(){delEntry(en.id);}}>delete</span>
+              </div>
+
+              <div className="title-row">
+                <input className="entry-title-input" type="text"
+                  value={en.title||''}
+                  placeholder="Title for this entry (shown in Timeline)..."
+                  onChange={function(e){updEntry(en.id,{title:e.target.value});}}/>
+              </div>
+
+              <div className="tags-row">
+                {(en.tags||[]).map(function(t,i){return(
+                  <span className="tag-chip" key={i}>
+                    {t}
+                    <button className="rmt" onClick={function(){rmTag(en.id,t);}}>&#xd7;</button>
+                  </span>
+                );})}
+                <input className="tag-input" placeholder="+ tag"
+                  onKeyDown={function(e){if(e.key==='Enter'){addTag(en.id,e.target.value);e.target.value='';}}}/>
+              </div>
+
+              {NOTE_FIELDS.map(function(nf){return(
+                <div className="entry-note" key={nf.k}>
+                  <div className="nlabel" style={{color:nf.c}}>
+                    <span className="pip" style={{background:nf.c}}/>
+                    {nf.label}
+                  </div>
+                  <textarea rows="1" value={en[nf.k]||''} placeholder="..."
+                    ref={function(el){if(el){el.style.height='auto';el.style.height=el.scrollHeight+'px';}}}
+                    onChange={function(e){updEntry(en.id,Object.fromEntries([[nf.k,e.target.value]]));autoGrow(e.target);}}/>
+                </div>
+              );})}
+
+              <div className="media-section">
+                <div className="section-label">Photos</div>
+                <div className="media-row">
+                  {(en.photos||[]).map(function(src,i){return(
+                    <Thumb key={i} src={src} onRemove={function(){rmPhoto(en.id,i);}}/>
+                  );})}
+                  <button className="media-add"
+                    onClick={function(){document.getElementById('pi_'+en.id).click();}}>+</button>
+                  <input id={'pi_'+en.id} type="file" accept="image/*" multiple
+                    onChange={function(e){addPhotos(en.id,e);}} style={{display:'none'}}/>
+                </div>
+              </div>
+
+              <div className="vlinks-section">
+                <div className="section-label">Video links</div>
+                {(en.vlinks||['']).map(function(vl,i){return(
+                  <div key={i}>
+                    <div className="vlink-row">
+                      <input type="url" value={vl}
+                        placeholder="YouTube, Google Photos, Drive link..."
+                        onChange={function(e){updVlink(en.id,i,e.target.value);}}/>
+                      {(en.vlinks||['']).length>1 &&
+                        <button className="rmv" onClick={function(){rmVlink(en.id,i);}}>&#xd7;</button>}
+                    </div>
+                    <VideoPreview url={vl}/>
+                  </div>
+                );})}
+                <button className="vlink-addrow" onClick={function(){addVlink(en.id);}}>
+                  + add another video link
+                </button>
+              </div>
+
+              <div className="audio-section">
+                <div className="section-label">Audio</div>
+                {(en.audios||[]).map(function(a,i){return(
+                  <AudioRow key={i} audio={a} onRemove={function(){rmAudio(en.id,i);}}/>
+                );})}
+                <button className="audio-add"
+                  onClick={function(){document.getElementById('ai_'+en.id).click();}}>+ add audio (mp3, m4a, wav)</button>
+                <input id={'ai_'+en.id} type="file" accept="audio/*" multiple
+                  onChange={function(e){addAudios(en.id,e);}} style={{display:'none'}}/>
+              </div>
+
+              <div className="weblinks-section">
+                <div className="section-label">Web links (Wikipedia, articles, references...)</div>
+                {(en.weblinks||[]).map(function(wl,i){
+                  const dom = getDomain(wl.url);
+                  const favSrc = dom ? 'https://www.google.com/s2/favicons?domain='+dom+'&sz=32' : '';
+                  return(
+                    <div className="weblink-row" key={i}>
+                      <div className="fav" style={favSrc?{backgroundImage:'url('+favSrc+')'}:{}}/>
+                      <input className="label" value={wl.label||''} placeholder="Label..."
+                        onChange={function(e){updWeblink(en.id,i,{label:e.target.value});}}/>
+                      <input className="url" type="url" value={wl.url||''} placeholder="https://..."
+                        onChange={function(e){updWeblink(en.id,i,{url:e.target.value});}}/>
+                      {wl.url && <a className="open" href={wl.url} target="_blank" rel="noopener" title="Open in new tab">&#8599;</a>}
+                      <button className="rmv" onClick={function(){rmWeblink(en.id,i);}}>&#xd7;</button>
+                    </div>
+                  );
+                })}
+                <button className="weblink-addrow" onClick={function(){addWeblink(en.id);}}>
+                  + add web link
+                </button>
+              </div>
+
+              <div className="docs-section">
+                <div className="section-label">Documents (PDF, Word, Excel — viewable inline)</div>
+                <div className="docs-row">
+                  {(en.docs||[]).map(function(d,i){
+                    const k = docKind(d.name);
+                    return(
+                      <div className="doc-card" key={i} onClick={function(){setViewingDoc(d);}}>
+                        <span className="doc-icon">{k.icon}</span>
+                        <div className="doc-info">
+                          <div className="doc-name" title={d.name}>{d.name}</div>
+                          <div className="doc-meta">{k.label} · {fmtSize(d.size)}</div>
+                        </div>
+                        <button className="rmv" onClick={function(e){e.stopPropagation();rmDoc(en.id,i);}}>&#xd7;</button>
+                      </div>
+                    );
+                  })}
+                  <button className="doc-add"
+                    onClick={function(){document.getElementById('di_'+en.id).click();}}>
+                    + add document<br/><span style={{fontSize:10,opacity:.7}}>PDF, Word, Excel — max 5 MB</span>
+                  </button>
+                  <input id={'di_'+en.id} type="file"
+                    accept=".pdf,.docx,.doc,.xlsx,.xls,.pptx,.ppt,.csv,.txt,.md,.json"
+                    multiple onChange={function(e){addDocs(en.id,e);}} style={{display:'none'}}/>
+                </div>
+              </div>
+            </div>
+          );})}
+        </div>
+
+        <div className="modal-foot">
+          <button className="btn danger tiny" onClick={deleteCard}>Delete card</button>
+          <div className="export-group">
+            <button className="btn tiny" title="Export this card as Markdown (text + photos inline, good for AI)"
+              onClick={function(){exportMarkdown(cardToMarkdown(card, sectionName, true), card.name);}}>&#128221; .md</button>
+            <button className="btn tiny" title="Export this card as ZIP (organized folders, good for filing)"
+              onClick={function(){exportCardAsZip(card, sectionName, setBusyMsg);}}>&#128230; .zip</button>
+          </div>
+          <div style={{flex:1}}/>
+          <button className="btn p" onClick={onClose}>Done</button>
+        </div>
+      </div>
+      {viewingDoc && <DocViewer doc={viewingDoc} onClose={function(){setViewingDoc(null);}}/>}
+      {busyMsg && <div className="export-busy">{busyMsg}</div>}
+    </div>
+  );
+}
+
+function Card({card, onOpen, onBack, onFwd, canBack, canFwd}){
+  var _tint = tintFor(card.id);
+  return(
+    <div className="card" onClick={onOpen} style={{background:_tint.bg, borderColor:_tint.bd}}>
+      <div className={'img'+(card.hero?'':' ph')}
+        style={card.hero?{backgroundImage:'url("'+card.hero+'")'}:{}}>
+        {!card.hero && <span>+</span>}
+      </div>
+      <div className="meta">
+        <h3 title={card.name}>{card.name}</h3>
+        {card.target &&
+          <div className="sub"><span>target <b>{card.target}</b></span></div>}
+      </div>
+      <div className="card-reorder">
+        <button className="cre-arrow" title="Move earlier" disabled={!canBack}
+          onClick={function(e){e.stopPropagation(); if(canBack) onBack();}}>&#9664;</button>
+        <button className="cre-arrow" title="Move later" disabled={!canFwd}
+          onClick={function(e){e.stopPropagation(); if(canFwd) onFwd();}}>&#9654;</button>
+      </div>
+    </div>
+  );
+}
+
+const APP_VERSION = 'v1.2 preview';
+
+function computeStats(data){
+  var s = {sections:0, cards:0, entries:0, photos:0, audios:0, vlinks:0, weblinks:0, docs:0, docBytes:0, heroes:0, tagSet:{}};
+  s.sections = data.titles.length;
+  data.titles.forEach(function(t){
+    t.cards.forEach(function(c){
+      s.cards++;
+      if(c.hero) s.heroes++;
+      (c.entries||[]).forEach(function(e){
+        s.entries++;
+        s.photos += (e.photos||[]).length;
+        s.audios += (e.audios||[]).length;
+        s.vlinks += (e.vlinks||[]).filter(function(v){return v && v.trim();}).length;
+        s.weblinks += (e.weblinks||[]).filter(function(w){return w && w.url && w.url.trim();}).length;
+        s.docs += (e.docs||[]).length;
+        (e.docs||[]).forEach(function(d){s.docBytes += (d.size||0);});
+        (e.tags||[]).forEach(function(tg){s.tagSet[tg]=(s.tagSet[tg]||0)+1;});
+      });
+    });
+  });
+  s.tags = Object.keys(s.tagSet).sort();
+  return s;
+}
+
+/* Timeline: all entries flattened across all cards, chronological */
+function Timeline({data, onOpenCard}){
+  const [filter, setFilter] = useState(null); // a tag string or null
+  const [lightSrc, setLightSrc] = useState(null);
+
+  // flatten all entries with their context
+  const flat = [];
+  data.titles.forEach(function(t){
+    t.cards.forEach(function(c){
+      (c.entries||[]).forEach(function(e){
+        flat.push({entry:e, card:c, section:t});
+      });
+    });
+  });
+
+  // collect all distinct tags
+  const tagSet = {};
+  flat.forEach(function(f){(f.entry.tags||[]).forEach(function(t){tagSet[t]=(tagSet[t]||0)+1;});});
+  const allTags = Object.keys(tagSet).sort();
+
+  // filter + sort newest first
+  const items = flat
+    .filter(function(f){return !filter || (f.entry.tags||[]).indexOf(filter)>=0;})
+    .sort(function(a,b){return (b.entry.date||'').localeCompare(a.entry.date||'');});
+
+  return(
+    <div className="timeline">
+      {allTags.length>0 &&
+        <div className="timeline-filter">
+          <span className="flabel">Filter by tag</span>
+          {allTags.map(function(t){return(
+            <span key={t}
+              className={'tag-chip'+(filter===t?' active':'')}
+              onClick={function(){setFilter(filter===t?null:t);}}>
+              {t} <span style={{opacity:.6,fontSize:10}}>({tagSet[t]})</span>
+            </span>
+          );})}
+          {filter && <button className="clear" onClick={function(){setFilter(null);}}>clear &#xd7;</button>}
+        </div>}
+
+      {items.length===0 &&
+        <div className="tl-empty">
+          {filter ? 'No entries with '+filter : 'No entries yet — add some from the Sections view.'}
+        </div>}
+
+      {items.map(function(it, idx){
+        const en = it.entry;
+        const entryTitle = (en.title || '').trim();
+        const tintClass = 'tl-tint-' + (idx % 7);
+        return(
+          <div className={'tl-entry ' + tintClass} key={it.section.id+'_'+it.card.id+'_'+en.id}>
+            <div className="tl-entry-head" onClick={function(){onOpenCard(it.section.id,it.card.id);}}>
+              <span className="tldate">{en.date||'\u2014'}</span>
+              <div className="tl-title-wrap">
+                <div className="tl-title">{entryTitle || <span className="tl-untitled">(untitled)</span>}</div>
+                <div className="tl-source">{it.card.name} · <span className="tlsection-inline">{it.section.name}</span></div>
+              </div>
+            </div>
+            <div className="tl-entry-body">
+              {(en.photos||[]).length>0 &&
+                <div className="tl-media-strip">
+                  {en.photos.map(function(src,i){return(
+                    <div key={i} className="tlph" style={{backgroundImage:'url('+src+')'}}
+                      onClick={function(){setLightSrc(src);}}/>
+                  );})}
+                </div>}
+              {(en.tags||[]).length>0 &&
+                <div className="tl-tags">
+                  {en.tags.map(function(t,i){return(
+                    <span key={i} className={'tag-chip'+(filter===t?' active':'')}
+                      onClick={function(ev){ev.stopPropagation();setFilter(filter===t?null:t);}}>{t}</span>
+                  );})}
+                </div>}
+            </div>
+          </div>
+        );
+      })}
+
+      {lightSrc && <Lightbox src={lightSrc} onClose={function(){setLightSrc(null);}}/>}
+    </div>
+  );
+}
+
+const MANUAL_COVER = 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20800%20500%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27bg%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23fef3d8%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ffd9b3%27%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%27page%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23ffffff%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23fff8e8%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%27800%27%20height%3D%27500%27%20fill%3D%27url(%23bg)%27%2F%3E%3C!--%20open%20journal%20centered%2C%20slightly%20tilted%20--%3E%3Cg%20transform%3D%27translate(400%2C290)%20rotate(-4)%27%3E%20%20%3C!--%20book%20shadow%20--%3E%20%20%3Cellipse%20cx%3D%270%27%20cy%3D%27120%27%20rx%3D%27290%27%20ry%3D%2722%27%20fill%3D%27%235a3a00%27%20opacity%3D%270.16%27%2F%3E%20%20%3C!--%20left%20page%20--%3E%20%20%3Cpath%20d%3D%27M-280%2C-130%20Q-280%2C-150%20-260%2C-150%20L-10%2C-150%20L-10%2C110%20L-260%2C110%20Q-280%2C110%20-280%2C90%20Z%27%20fill%3D%27url(%23page)%27%20stroke%3D%27%23c79a4d%27%20stroke-width%3D%272.5%27%2F%3E%20%20%3C!--%20right%20page%20--%3E%20%20%3Cpath%20d%3D%27M280%2C-130%20Q280%2C-150%20260%2C-150%20L10%2C-150%20L10%2C110%20L260%2C110%20Q280%2C110%20280%2C90%20Z%27%20fill%3D%27url(%23page)%27%20stroke%3D%27%23c79a4d%27%20stroke-width%3D%272.5%27%2F%3E%20%20%3C!--%20spine%20shadow%20--%3E%20%20%3Cpath%20d%3D%27M-10%2C-150%20L-10%2C110%20M10%2C-150%20L10%2C110%27%20stroke%3D%27%23c79a4d%27%20stroke-width%3D%271.5%27%20opacity%3D%270.6%27%2F%3E%20%20%3Cpath%20d%3D%27M-10%2C-150%20Q0%2C-145%2010%2C-150%20L10%2C110%20Q0%2C115%20-10%2C110%20Z%27%20fill%3D%27%23e8c789%27%20opacity%3D%270.6%27%2F%3E%20%20%3C!--%20left%20page%20text%20lines%20--%3E%20%20%3Cg%20stroke%3D%27%23c79a4d%27%20stroke-width%3D%272.2%27%20opacity%3D%270.45%27%20stroke-linecap%3D%27round%27%3E%20%20%20%20%3Cline%20x1%3D%27-250%27%20y1%3D%27-110%27%20x2%3D%27-50%27%20y2%3D%27-110%27%2F%3E%20%20%20%20%3Cline%20x1%3D%27-250%27%20y1%3D%27-85%27%20x2%3D%27-80%27%20y2%3D%27-85%27%2F%3E%20%20%20%20%3Cline%20x1%3D%27-250%27%20y1%3D%27-60%27%20x2%3D%27-60%27%20y2%3D%27-60%27%2F%3E%20%20%20%20%3Cline%20x1%3D%27-250%27%20y1%3D%27-35%27%20x2%3D%27-70%27%20y2%3D%27-35%27%2F%3E%20%20%20%20%3Cline%20x1%3D%27-250%27%20y1%3D%27-10%27%20x2%3D%27-90%27%20y2%3D%27-10%27%2F%3E%20%20%20%20%3Cline%20x1%3D%27-250%27%20y1%3D%2715%27%20x2%3D%27-50%27%20y2%3D%2715%27%2F%3E%20%20%20%20%3Cline%20x1%3D%27-250%27%20y1%3D%2740%27%20x2%3D%27-70%27%20y2%3D%2740%27%2F%3E%20%20%20%20%3Cline%20x1%3D%27-250%27%20y1%3D%2765%27%20x2%3D%27-110%27%20y2%3D%2765%27%2F%3E%20%20%3C%2Fg%3E%20%20%3C!--%20right%20page%3A%20dated%20entries%20with%20bullets%20--%3E%20%20%3Cg%3E%20%20%20%20%3Ccircle%20cx%3D%2740%27%20cy%3D%27-95%27%20r%3D%276%27%20fill%3D%27%23e0a458%27%2F%3E%20%20%20%20%3Ccircle%20cx%3D%2740%27%20cy%3D%27-30%27%20r%3D%276%27%20fill%3D%27%2386d9b6%27%2F%3E%20%20%20%20%3Ccircle%20cx%3D%2740%27%20cy%3D%2735%27%20r%3D%276%27%20fill%3D%27%23c79cff%27%2F%3E%20%20%20%20%3Cg%20stroke%3D%27%23c79a4d%27%20stroke-width%3D%272.2%27%20opacity%3D%270.55%27%20stroke-linecap%3D%27round%27%3E%20%20%20%20%20%20%3Cline%20x1%3D%2760%27%20y1%3D%27-100%27%20x2%3D%27240%27%20y2%3D%27-100%27%2F%3E%20%20%20%20%20%20%3Cline%20x1%3D%2760%27%20y1%3D%27-78%27%20x2%3D%27200%27%20y2%3D%27-78%27%2F%3E%20%20%20%20%20%20%3Cline%20x1%3D%2760%27%20y1%3D%27-35%27%20x2%3D%27240%27%20y2%3D%27-35%27%2F%3E%20%20%20%20%20%20%3Cline%20x1%3D%2760%27%20y1%3D%27-13%27%20x2%3D%27220%27%20y2%3D%27-13%27%2F%3E%20%20%20%20%20%20%3Cline%20x1%3D%2760%27%20y1%3D%2730%27%20x2%3D%27240%27%20y2%3D%2730%27%2F%3E%20%20%20%20%20%20%3Cline%20x1%3D%2760%27%20y1%3D%2752%27%20x2%3D%27180%27%20y2%3D%2752%27%2F%3E%20%20%20%20%3C%2Fg%3E%20%20%3C%2Fg%3E%3C%2Fg%3E%3C!--%20pencil%20top-left%2C%20tilted%20--%3E%3Cg%20transform%3D%27translate(140%2C150)%20rotate(-30)%27%3E%20%20%3Crect%20x%3D%27-50%27%20y%3D%27-9%27%20width%3D%27100%27%20height%3D%2718%27%20rx%3D%273%27%20fill%3D%27%23f5a623%27%20stroke%3D%27%235a3a00%27%20stroke-width%3D%272%27%2F%3E%20%20%3Cpolygon%20points%3D%2750%2C-9%2075%2C0%2050%2C9%27%20fill%3D%27%23fff1d2%27%20stroke%3D%27%235a3a00%27%20stroke-width%3D%272%27%2F%3E%20%20%3Cpolygon%20points%3D%2760%2C-3.5%2075%2C0%2060%2C3.5%27%20fill%3D%27%232a2118%27%2F%3E%20%20%3Crect%20x%3D%27-55%27%20y%3D%27-9%27%20width%3D%2710%27%20height%3D%2718%27%20fill%3D%27%23ff7a9c%27%20stroke%3D%27%235a3a00%27%20stroke-width%3D%272%27%2F%3E%3C%2Fg%3E%3C!--%20lightbulb%20top-right%20--%3E%3Cg%20transform%3D%27translate(640%2C140)%27%3E%20%20%3Cpath%20d%3D%27M0%2C-30%20Q-30%2C-30%20-30%2C0%20Q-30%2C15%20-18%2C28%20L-18%2C40%20Q-18%2C46%20-12%2C46%20L12%2C46%20Q18%2C46%2018%2C40%20L18%2C28%20Q30%2C15%2030%2C0%20Q30%2C-30%200%2C-30%20Z%27%20fill%3D%27%23fff3a8%27%20stroke%3D%27%235a3a00%27%20stroke-width%3D%272.5%27%2F%3E%20%20%3Crect%20x%3D%27-10%27%20y%3D%2748%27%20width%3D%2720%27%20height%3D%276%27%20rx%3D%272%27%20fill%3D%27%235a3a00%27%2F%3E%20%20%3Crect%20x%3D%27-7%27%20y%3D%2756%27%20width%3D%2714%27%20height%3D%274%27%20rx%3D%272%27%20fill%3D%27%235a3a00%27%2F%3E%20%20%3C!--%20glow%20rays%20--%3E%20%20%3Cg%20stroke%3D%27%23f5a623%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%3E%20%20%20%20%3Cline%20x1%3D%270%27%20y1%3D%27-44%27%20x2%3D%270%27%20y2%3D%27-58%27%2F%3E%20%20%20%20%3Cline%20x1%3D%27-30%27%20y1%3D%27-25%27%20x2%3D%27-44%27%20y2%3D%27-32%27%2F%3E%20%20%20%20%3Cline%20x1%3D%2730%27%20y1%3D%27-25%27%20x2%3D%2744%27%20y2%3D%27-32%27%2F%3E%20%20%20%20%3Cline%20x1%3D%27-38%27%20y1%3D%27-2%27%20x2%3D%27-54%27%20y2%3D%27-2%27%2F%3E%20%20%20%20%3Cline%20x1%3D%2738%27%20y1%3D%27-2%27%20x2%3D%2754%27%20y2%3D%27-2%27%2F%3E%20%20%3C%2Fg%3E%3C%2Fg%3E%3C!--%20sparkles%20scattered%20--%3E%3Cg%20fill%3D%27%23fff%27%3E%20%20%3Cpath%20d%3D%27M120%2C380%20L126%2C394%20L140%2C400%20L126%2C406%20L120%2C420%20L114%2C406%20L100%2C400%20L114%2C394%20Z%27%2F%3E%20%20%3Cpath%20d%3D%27M680%2C380%20L684%2C390%20L694%2C394%20L684%2C398%20L680%2C408%20L676%2C398%20L666%2C394%20L676%2C390%20Z%27%2F%3E%20%20%3Cpath%20d%3D%27M250%2C80%20L253%2C88%20L261%2C91%20L253%2C94%20L250%2C102%20L247%2C94%20L239%2C91%20L247%2C88%20Z%27%2F%3E%20%20%3Cpath%20d%3D%27M540%2C420%20L544%2C430%20L554%2C434%20L544%2C438%20L540%2C448%20L536%2C438%20L526%2C434%20L536%2C430%20Z%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E';
+
+function Info({data, currentFile, lastSaved, isDirty, onClose}){
+  const s = computeStats(data);
+  const cf = currentFile || {name:'\u2014', loadedAt:null};
+
+  return(
+    <div className="scrim info-modal" onMouseDown={function(e){if(e.target===e.currentTarget)onClose();}}>
+      <div className="modal" onMouseDown={function(e){e.stopPropagation();}}>
+        <div className="modal-hero" style={{backgroundImage:'url("'+MANUAL_COVER+'")'}}>
+          <div className="grad"/>
+          <button className="modal-x" onClick={onClose}>&#xd7;</button>
+          <div className="htitle">
+            <div style={{fontFamily:'Fraunces,serif',fontWeight:600,fontSize:22,color:'#fff',textShadow:'0 2px 8px rgba(0,0,0,.4)'}}>How to use Lifelong Learning Journal</div>
+          </div>
+        </div>
+
+        <div className="modal-body" style={{padding:0}}>
+
+          <div className="info-section">
+            <h3>What this is</h3>
+            <p>Lifelong Learning Journal is a private notebook for what you are learning. You organise your notes into <b>Sections</b> (broad topics), each Section holds <b>Cards</b> (specific subjects), and each Card holds dated <b>Entries</b> (what happened that day). Everything lives in a single JSON file on your own computer — nothing is sent online.</p>
+          </div>
+
+          <div className="info-section">
+            <h3>Getting started</h3>
+            <ul>
+              <li><b>Start blank</b> — an empty notebook to fill with your own topics.</li>
+              <li><b>Open demo template</b> — sample sections and cards showing how it works. You can edit them or save as your own.</li>
+              <li><b>Open JSON…</b> — continue from a journal you saved earlier (a .json file from this app).</li>
+            </ul>
+          </div>
+
+          <div className="info-section">
+            <h3>Saving and opening your work</h3>
+            <ul>
+              <li>Your work lives in JSON files you save and open, like Word documents.</li>
+              <li>Press <b>↓ Save ALL</b> any time to download the current journal. You will be asked to confirm or change the filename.</li>
+              <li>Press <b>Save part…</b> to save only chosen section(s) to a separate file. This is an export of a slice — it does not change your current filename or clear the unsaved mark on the full journal.</li>
+              <li>Press <b>↑ Open JSON</b> to open a previously saved file (this replaces what is open).</li>
+              <li>Press <b>⊕ Append JSON</b> to merge in another file&#8217;s sections at the end, keeping your current journal. Useful for combining a friend&#8217;s sections, or a file you prepared separately, into one journal.</li>
+              <li>The titlebar shows the current filename and whether you have <b>unsaved</b> changes or are <b>saved</b>.</li>
+              <li>If you close the tab with unsaved changes, the browser warns you first.</li>
+              <li>Nothing is saved automatically. Save often, especially before closing.</li>
+            </ul>
+          </div>
+
+          <div className="info-section">
+            <h3>The toolbar</h3>
+            <ul>
+              <li><b>+</b> — the small orange plus at the far left adds a new section to your journal. (Shown only in Sections view.)</li>
+              <li><b>Sections / Timeline</b> — two views. Sections shows your topics with their cards. Timeline shows every dated entry from every card, in date order.</li>
+              <li><b>↓ Save ALL</b> — save the whole journal to a JSON file. Do this often; it is your backup.</li>
+              <li><b>↓ Save part…</b> — save only the section(s) you tick to a separate JSON file. Handy for splitting off one large section; your full journal is left untouched.</li>
+              <li><b>+ New</b> — start a fresh blank journal (with a save prompt first if you have unsaved changes).</li>
+              <li><b>✦ Template</b> — open the demo template (same protection).</li>
+              <li><b>↑ Open JSON</b> — open an existing journal file (same protection). This <i>replaces</i> the current journal.</li>
+              <li><b>⊕ Append JSON</b> — add all sections from another JSON file to the <i>end</i> of the current journal (re-numbered so nothing clashes). Your current work is kept; the result is marked unsaved so you can review, reorder or remove, then Save ALL.</li>
+              <li><b>?</b> — this help.</li>
+              <li>On each <b>section header</b> you will also find: <b>◀ ▶</b> to reorder, <b>✎</b> to rename, <b>📝</b> / <b>📦</b> to export, and <b>×</b> to delete.</li>
+            </ul>
+          </div>
+
+          <div className="info-section">
+            <h3>Building your journal</h3>
+            <ul>
+              <li>Click the orange <b>+</b> at the top-left to make a new topic area (a section). Hover the section name and click the <b>✎</b> pencil to rename it.</li>
+              <li>Inside a section, click <b>+ Add card</b> for a new card. Each card is one specific thing you are learning.</li>
+              <li>Click a card to open it. Inside, click the title to rename it, set a <b>Cover</b> image, add a goal in <b>Objectives</b>, and a <b>Target date</b>.</li>
+              <li>Press <b>+ New dated entry</b> to log what happened on a given day. Each entry has fields for Achievements, Problems, Lessons, Actions, plus tags, photos, audio, links, and document attachments — use whatever fits.</li>
+              <li><b>Reorder with arrows.</b> Each section header and each card has <b>◀</b> / <b>▶</b> buttons. ◀ moves it earlier, ▶ moves it later (toward the end). One step per press; the arrows at the very start and end are greyed out. (Card arrows appear when you hover a card.)</li>
+              <li><b>Copy cards from elsewhere.</b> Inside a section, click <b>⧉ Add cards from…</b> to pick any cards from any sections and drop independent copies here. Copies keep their original order, and editing a copy never changes the original.</li>
+            </ul>
+          </div>
+
+          <div className="info-section">
+            <h3>Browsing the board</h3>
+            <ul>
+              <li><b>Grid layout.</b> Sections sit side by side — four across on a wide screen, two across when the window is narrow — and wrap onto new rows as you add more.</li>
+              <li><b>Collapse by row.</b> Click a section header to collapse or expand it. Sections sharing the same row open and close together, so you can keep one row open while tidying the rest away.</li>
+              <li><b>Opens collapsed.</b> Every journal opens with all sections collapsed for quick scanning. Click any header to expand. (This is just a view setting — it never changes your saved file.)</li>
+              <li><b>Peek while collapsed.</b> A collapsed section shows its card count and a strip of small cover thumbnails. Hover a thumbnail to see the card name; click it to jump straight into that card. If there are many cards, a <b>… +N</b> chip shows the rest, and <b>−</b> hides them again.</li>
+            </ul>
+          </div>
+
+          <div className="info-section">
+            <h3>Viewing your progress</h3>
+            <ul>
+              <li>Switch to <b>Timeline</b> to see all your entries across every card in date order. Useful for weekly or monthly review.</li>
+              <li>Each section header shows how many cards it holds; each card shows its name and target date.</li>
+            </ul>
+          </div>
+
+          <div className="info-section">
+            <h3>About photos, audio, and attachments</h3>
+            <ul>
+              <li>Anything you attach is stored inside your JSON file. The JSON grows accordingly — a journal with many photos can become large.</li>
+              <li>Photos are automatically resized to keep the file reasonable.</li>
+              <li>Audio attachments are kept at their original quality.</li>
+              <li>Tip: for very long audio or videos, link to them with <b>Video link</b> or <b>Web link</b> instead of embedding.</li>
+            </ul>
+          </div>
+
+          <div className="info-section">
+            <h3>Exporting a section or a card</h3>
+            <ul>
+              <li>Besides saving the whole journal as JSON, you can export a single <b>section</b> or a single <b>card</b> to read or share. Look for two small icons — <b>📝</b> (Markdown) and <b>📦</b> (ZIP) — on each section header, and as <b>.md</b> and <b>.zip</b> buttons inside an open card. (They are easy to miss.)</li>
+              <li><b>📝 Markdown (.md)</b> — one self-contained text file with the images embedded inside it. Best when you want the whole thing as a single document, or to paste into a chat or another note. It shows nicely in a Markdown viewer; in plain Notepad the embedded images look like long codes.</li>
+              <li><b>📦 ZIP (.zip)</b> — a tidy folder (zipped) with a clean Markdown file plus the photos, audio and documents as separate real files. A section ZIP has one sub-folder per card plus a combined section file. Best for archiving or editing the media.</li>
+              <li><b>Which to use?</b> Use <b>.md</b> for one file you will read or paste elsewhere; use <b>.zip</b> when you want the attachments as separate files. For a card with no attachments, the two hold the same text — .md is just a single file.</li>
+            </ul>
+          </div>
+
+          <div className="info-section">
+            <h3>Privacy</h3>
+            <ul>
+              <li>Everything stays on your device. Your journal never leaves your computer unless you choose to share the JSON file.</li>
+              <li>The app does not use any cookies, browser storage, or analytics.</li>
+              <li>You own your data. The JSON is plain text — you can read it, edit it, back it up, or move it anywhere.</li>
+            </ul>
+          </div>
+
+          <div className="info-section">
+            <h3>Tips</h3>
+            <ul>
+              <li><b>Save often.</b> A weekly habit is good; before closing the tab is mandatory.</li>
+              <li><b>Keep backups.</b> Copy your JSON file to a cloud folder, USB drive, or email it to yourself periodically.</li>
+              <li><b>Rename meaningfully.</b> Save dialog lets you edit the filename — try names like <i>learning-2026-Q2.json</i> or <i>guitar-journal-may.json</i>.</li>
+              <li><b>Use tags</b> on entries to find related notes later in Timeline view.</li>
+            </ul>
+          </div>
+
+          <div className="info-section">
+            <h3>This document</h3>
+            <div className="info-row"><span className="k">File</span><span className="v">{cf.name}</span></div>
+            <div className="info-row"><span className="k">Status</span><span className="v" style={{color: isDirty?'var(--rose)':'var(--green)'}}>{isDirty ? '\u26a0 unsaved changes' : '\u2713 saved'}</span></div>
+            <div className="info-row"><span className="k">Sections</span><span className="v">{s.sections}</span></div>
+            <div className="info-row"><span className="k">Cards</span><span className="v">{s.cards}</span></div>
+            <div className="info-row"><span className="k">Dated entries</span><span className="v">{s.entries}</span></div>
+            <div className="info-row"><span className="k">Photos</span><span className="v">{s.photos}</span></div>
+            <div className="info-row"><span className="k">Audio</span><span className="v">{s.audios}</span></div>
+          </div>
+
+        </div>
+
+        <div className="modal-foot">
+          <span className="save-note">© 2026 Peter Lam</span>
+          <button className="btn p" onClick={onClose}>Got it</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App(){
+  // started=false -> show the Word-style start screen; no document open yet.
+  const [started, setStarted] = useState(false);
+  const [data, setData] = useState({titles:[]});
+  const [docName, setDocName] = useState('Untitled-Journal.json');
+  const [open, setOpen] = useState(null);
+  const [view, setView] = useState('sections');
+  const [showInfo, setShowInfo] = useState(false);
+  const [showSavePart, setShowSavePart] = useState(false);
+  const [partSel, setPartSel] = useState({});
+  // Card-copy picker: which section we're copying INTO, and which cards are ticked.
+  const [copyIntoTid, setCopyIntoTid] = useState(null);
+  const [copySel, setCopySel] = useState({});
+  const [busyMsg, setBusyMsg] = useState(null);
+  const [menuPrompt, setMenuPrompt] = useState(false); // confirm dialog when leaving to menu
+  const [currentFile, setCurrentFile] = useState({name:'Untitled-Journal', loadedAt:null});
+  const [lastSaved, setLastSaved] = useState(null);
+  // True when the current journal is backed by a real file this session:
+  // set by Open JSON (any opened file) and by Save ALL; cleared by template/blank/New.
+  // Drives the header word: blank for a fresh untitled journal, "saved" once a file exists.
+  const [hasFile, setHasFile] = useState(false);
+  const [editingTid, setEditingTid] = useState(null);
+  // Tracks how many section columns the grid currently shows (matches the CSS
+  // breakpoint: 4 on wide screens, 2 on narrow). Used so row-aware collapse
+  // toggles exactly the sections sharing a visual row.
+  // breakpoint: 1 column on a narrow phone, 2 on a wider/landscape phone or
+  // small tablet, 4 on desktop. Kept in sync with the .sections-grid CSS
+  // (480px / 900px) so row-aware collapse toggles exactly the sections in a row.
+  function computeCols(){
+    if(typeof window==='undefined') return 4;
+    var w = window.innerWidth || 1200;
+    if(w >= 900) return 4;
+    if(w >= 480) return 2;
+    return 1;
+  }
+  const [colsPerRow, setColsPerRow] = useState(computeCols());
+  useEffect(function(){
+    var on = function(){ setColsPerRow(computeCols()); };
+    window.addEventListener('resize', on);
+    on(); // set once on mount in case the initial guess differed
+    return function(){ window.removeEventListener('resize', on); };
+  }, []);
+  const cleanDataRef = useRef(null);
+  const cleanJsonRef = useRef(null);
+  const fileRef = useRef();
+  const appendRef = useRef();
+  // Per-section: whether the collapsed-peek thumbnail strip is expanded past 2 rows.
+  const [peekExpanded, setPeekExpanded] = useState({});
+  const togglePeek = function(tid){
+    setPeekExpanded(function(m){var n=Object.assign({},m); n[tid]=!n[tid]; return n;});
+  };
+
+  // Serialize for content comparison. `open` is view state, not journal content,
+  // so it is excluded — toggling a section open/closed must not mark the doc dirty.
+  function dataFingerprint(d){
+    if(!d) return '';
+    try{
+      return JSON.stringify(d, function(k,v){ return k==='open' ? undefined : v; });
+    }catch(e){ return Math.random().toString(); } // never falsely "clean" on error
+  }
+
+  // Dirty when current data differs IN CONTENT from the snapshot at last save/load.
+  // Content-based (not identity-based) so no-op interactions — opening a card to
+  // read it, expanding a section — never produce a false "unsaved" signal.
+  const isDirty = started && cleanJsonRef.current !== null && dataFingerprint(data) !== cleanJsonRef.current;
+
+
+  // ----- Warn before leaving with unsaved changes (Word-like) -----
+  useEffect(function(){
+    function onBeforeUnload(e){
+      if(isDirty){ e.preventDefault(); e.returnValue=''; return ''; }
+    }
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return function(){ window.removeEventListener('beforeunload', onBeforeUnload); };
+  },[isDirty]);
+
+  // ----- Start-screen actions -----
+  function beginWith(newData, name){
+    // Quick-scan default: every journal opens with all sections collapsed.
+    // `open` is excluded from dataFingerprint, so this never affects the dirty
+    // flag and never rewrites the file on disk — it only sets the view state.
+    var displayData = Object.assign({}, newData, {
+      titles: (newData.titles||[]).map(function(t){ return Object.assign({}, t, {open:false}); })
+    });
+    setData(displayData);
+    cleanDataRef.current = displayData;
+    cleanJsonRef.current = dataFingerprint(displayData);
+    setPeekExpanded({});
+    setDocName(name);
+    setCurrentFile({name:name, loadedAt:new Date()});
+    setStarted(true);
+  }
+  function startBlank(){ beginWith(blankData(), 'Untitled-Journal.json'); setLastSaved(null); setHasFile(false); }
+  function startTemplate(){ beginWith(loadTemplate(), 'Untitled-Journal.json'); setLastSaved(null); setHasFile(false); }
+  function startLoad(){ fileRef.current && fileRef.current.click(); }
+
+  // Unified guard: run an action now if clean; otherwise ask Save / Discard / Cancel first.
+  const pendingActionRef = useRef(null);
+  const pendingLabelRef = useRef('');
+  function requestAction(fn, label){
+    if(!isDirty){ fn(); return; }
+    pendingActionRef.current = fn;
+    pendingLabelRef.current = label || 'continue';
+    setMenuPrompt(true);
+  }
+  function runPending(){
+    var fn = pendingActionRef.current;
+    pendingActionRef.current = null;
+    setMenuPrompt(false);
+    if(fn) fn();
+  }
+  // Modal buttons:
+  function dlgSave(){
+    handleSave();
+    // Only proceed if the save actually completed (filename prompt not cancelled).
+    if(cleanDataRef.current === data){ runPending(); }
+    // else: stay, dialog stays open so the user can choose again.
+  }
+  function dlgDiscard(){ runPending(); }
+  function dlgCancel(){ pendingActionRef.current = null; setMenuPrompt(false); }
+
+  // The three document actions, each routed through the guard.
+  function actNewBlank(){
+    requestAction(function(){ beginWith(blankData(), 'Untitled-Journal.json'); setLastSaved(null); setHasFile(false); }, 'start a new blank journal');
+  }
+  function actTemplate(){
+    requestAction(function(){ beginWith(loadTemplate(), 'Untitled-Journal.json'); setLastSaved(null); setHasFile(false); }, 'open the demo template');
+  }
+  function actOpenJSON(){
+    requestAction(function(){ fileRef.current && fileRef.current.click(); }, 'open another JSON file');
+  }
+  function actAppendJSON(){
+    // No dirty-guard: appending ADDS to the current journal, it never discards it.
+    appendRef.current && appendRef.current.click();
+  }
+
+  function handleSave(){
+    // Word-style: show the current filename, let the user confirm, edit, or cancel.
+    var suggested = docName || 'Untitled-Journal.json';
+    var chosen = prompt('Save as (filename):', suggested);
+    if(chosen === null) return;            // Cancel -> do nothing
+    chosen = String(chosen).trim();
+    if(!chosen) chosen = 'Untitled-Journal';
+    if(!/\.json$/i.test(chosen)) chosen += '.json';
+    var info = saveJSON(data, chosen);
+    cleanDataRef.current = data;
+    cleanJsonRef.current = dataFingerprint(data);
+    setDocName(info.filename);
+    setCurrentFile({name:info.filename, loadedAt:new Date()});
+    setLastSaved({name:info.filename, savedAt:info.savedAt, sizeKB:info.sizeKB, fromEmbedded:false});
+    setHasFile(true);
+  }
+
+  function handleSaveHTML(){ /* removed in v33: the HTML is a viewer/template only and never carries user data */ }
+
+  // ----- Save selected sections (partial export) -----
+  // Opens a checkbox picker. A partial export writes a separate JSON file and
+  // deliberately does NOT touch docName / dirty state — it is an export of a
+  // slice, not a save of the whole document.
+  function openSavePart(){
+    // Default selection: nothing checked, so the user makes a deliberate choice.
+    var init = {};
+    (data.titles||[]).forEach(function(t){ init[t.id] = false; });
+    setPartSel(init);
+    setShowSavePart(true);
+  }
+  function togglePart(id){
+    setPartSel(function(s){ var n=Object.assign({},s); n[id]=!n[id]; return n; });
+  }
+  function partSelectedIds(){
+    return (data.titles||[]).filter(function(t){return partSel[t.id];}).map(function(t){return t.id;});
+  }
+  function slugify(s){
+    return String(s||'').trim().toLowerCase()
+      .replace(/[^a-z0-9\u4e00-\u9fff]+/g,'-')   // keep CJK; collapse the rest to hyphens
+      .replace(/^-+|-+$/g,'').slice(0,60) || 'section';
+  }
+  function confirmSavePart(){
+    var ids = partSelectedIds();
+    if(ids.length===0){ return; }            // Save button is disabled in this case anyway
+    var picked = (data.titles||[]).filter(function(t){return partSel[t.id];});
+    // Suggest a filename: single section -> its slug; multiple -> doc base + -partial.
+    var suggested;
+    if(picked.length===1){
+      suggested = slugify(picked[0].name) + '.json';
+    } else {
+      var base = String(docName||'Untitled-Journal').replace(/\.json$/i,'');
+      suggested = base + '-partial.json';
+    }
+    var chosen = prompt('Save selected section'+(picked.length>1?'s':'')+' as (filename):', suggested);
+    if(chosen === null) return;              // Cancel -> keep the picker open
+    chosen = String(chosen).trim();
+    if(!chosen) chosen = suggested;
+    if(!/\.json$/i.test(chosen)) chosen += '.json';
+    saveJSON({titles: picked}, chosen);      // reuse the canonical writer; it stamps _meta
+    setShowSavePart(false);
+  }
+
+  const toggleTitle = function(tid){
+    setData(function(d){return Object.assign({},d,{titles:d.titles.map(function(t){return t.id===tid?Object.assign({},t,{open:!t.open}):t;})});});
+  };
+  // Row-aware collapse: clicking one section header toggles every section that
+  // shares its visual row. Row width = current column count (2 portrait / 4 landscape).
+  const toggleRow = function(tid){
+    setData(function(d){
+      var titles = d.titles;
+      var idx = titles.findIndex(function(t){return t.id===tid;});
+      if(idx<0) return d;
+      var cols = colsPerRow>0?colsPerRow:1;
+      var rowStart = Math.floor(idx/cols)*cols;
+      var rowEnd = rowStart+cols;            // exclusive; trailing partial row is fine
+      var target = !titles[idx].open;        // all sections in the row follow the clicked one
+      return Object.assign({},d,{titles:titles.map(function(t,i){
+        return (i>=rowStart && i<rowEnd) ? Object.assign({},t,{open:target}) : t;
+      })});
+    });
+  };
+  const addTitle = function(){
+    const name=prompt('Section name:'); if(!name)return;
+    setData(function(d){return Object.assign({},d,{titles:d.titles.concat([{id:uid(),name:name,color:'var(--amber)',open:true,cards:[]}])});});
+  };
+  const renameTitle = function(tid, newName){
+    var nm = String(newName||'').trim();
+    if(!nm){ setEditingTid(null); return; }
+    setData(function(d){return Object.assign({},d,{titles:d.titles.map(function(t){return t.id===tid?Object.assign({},t,{name:nm}):t;})});});
+    setEditingTid(null);
+  };
+  const addCard = function(tid){
+    const name=prompt('Card name:'); if(!name)return;
+    setData(function(d){return Object.assign({},d,{titles:d.titles.map(function(t){return t.id===tid
+      ?Object.assign({},t,{cards:t.cards.concat([{id:uid(),name:name,hero:null,objectives:'',target:'',entries:[]}])})
+      :t;})});});
+  };
+  // Deep-clone a card with brand-new IDs throughout (card, entries, and the
+  // id-bearing weblinks) so a copy never shares an id with the original.
+  function cloneCardFresh(card){
+    var c = JSON.parse(JSON.stringify(card));   // structural deep copy
+    c.id = uid();
+    c.entries = (c.entries||[]).map(function(en){
+      en.id = uid();
+      en.weblinks = (en.weblinks||[]).map(function(w){
+        return Object.assign({}, w, {id: uid()});
+      });
+      return en;
+    });
+    return c;
+  }
+  // Deep-clone a whole section with fresh IDs throughout (section + every card
+  // + entry + weblink), so appending an outside file can never collide with
+  // IDs already in the current journal (and re-importing the same file is safe).
+  function cloneSectionFresh(section){
+    var s = JSON.parse(JSON.stringify(section));
+    s.id = uid();
+    s.cards = (s.cards||[]).map(cloneCardFresh);
+    return s;
+  }
+  // Append all sections from an imported file to the end of the current journal.
+  // Re-IDs everything; keeps the current filename; marks the journal unsaved.
+  function appendSections(incomingTitles){
+    setData(function(d){
+      var add = (incomingTitles||[]).map(function(t){
+        var s = cloneSectionFresh(t);
+        s.open = false;            // appended sections start collapsed, like on load
+        return s;
+      });
+      return Object.assign({}, d, {titles: (d.titles||[]).concat(add)});
+    });
+  }
+  // Copy a set of cards (by {tid,cid}) into a target section, preserving the
+  // order they appear reading top-to-bottom through the journal. Originals
+  // are untouched; copies get fresh IDs and are appended to the target.
+  const copyCardsInto = function(targetTid, picks){
+    setData(function(d){
+      // Build an ordered list of selected cards by walking the journal in order.
+      var pickSet = {};
+      picks.forEach(function(p){ pickSet[p.tid+'|'+p.cid] = true; });
+      var ordered = [];
+      d.titles.forEach(function(t){
+        (t.cards||[]).forEach(function(c){
+          if(pickSet[t.id+'|'+c.id]) ordered.push(c);
+        });
+      });
+      var clones = ordered.map(cloneCardFresh);
+      return Object.assign({},d,{titles:d.titles.map(function(t){
+        return t.id===targetTid
+          ? Object.assign({},t,{cards:t.cards.concat(clones)})
+          : t;
+      })});
+    });
+  };
+  // Move a section one step earlier (dir=-1) or later (dir=+1) in the flow.
+  const moveSection = function(tid, dir){
+    setData(function(d){
+      var arr = d.titles.slice();
+      var i = arr.findIndex(function(t){return t.id===tid;});
+      var j = i + dir;
+      if(i<0 || j<0 || j>=arr.length) return d;
+      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      return Object.assign({},d,{titles:arr});
+    });
+  };
+  // Move a card one step earlier/later within its own section.
+  const moveCard = function(tid, cid, dir){
+    setData(function(d){
+      return Object.assign({},d,{titles:d.titles.map(function(t){
+        if(t.id!==tid) return t;
+        var arr = t.cards.slice();
+        var i = arr.findIndex(function(c){return c.id===cid;});
+        var j = i + dir;
+        if(i<0 || j<0 || j>=arr.length) return t;
+        var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        return Object.assign({},t,{cards:arr});
+      })});
+    });
+  };
+  // ----- Card-copy picker -----
+  const openCopyInto = function(tid){ setCopySel({}); setCopyIntoTid(tid); };
+  const toggleCopySel = function(tid, cid){
+    var k = tid+'|'+cid;
+    setCopySel(function(m){ var n=Object.assign({},m); n[k]=!n[k]; return n; });
+  };
+  const copySelectedIds = function(){
+    return Object.keys(copySel).filter(function(k){return copySel[k];});
+  };
+  const confirmCopyInto = function(){
+    var picks = copySelectedIds().map(function(k){
+      var parts = k.split('|'); return {tid:parts[0], cid:parts[1]};
+    });
+    if(picks.length===0) return;
+    copyCardsInto(copyIntoTid, picks);
+    setCopyIntoTid(null);
+    setCopySel({});
+  };
+  const updCard = function(tid,cid,card){
+    if(card===null){
+      // delete this card
+      setData(function(d){return Object.assign({},d,{titles:d.titles.map(function(t){return t.id===tid
+        ?Object.assign({},t,{cards:t.cards.filter(function(c){return c.id!==cid;})})
+        :t;})});});
+      return;
+    }
+    setData(function(d){return Object.assign({},d,{titles:d.titles.map(function(t){return t.id===tid
+      ?Object.assign({},t,{cards:t.cards.map(function(c){return c.id===cid?card:c;})})
+      :t;})});});
+  };
+  const deleteSection = function(tid, ev){
+    if(ev) ev.stopPropagation();
+    const t = data.titles.find(function(x){return x.id===tid;});
+    if(!t) return;
+    const ccount = t.cards.length;
+    const msg = ccount===0
+      ? 'Delete empty section "'+t.name+'"?'
+      : 'Delete section "'+t.name+'" and all '+ccount+' cards inside? This cannot be undone.';
+    if(confirm(msg)){
+      setData(function(d){return Object.assign({},d,{titles:d.titles.filter(function(x){return x.id!==tid;})});});
+    }
+  };
+
+  function onImport(e){
+    const f = e.target.files[0]; if(!f) return;
+    e.target.value = '';
+    // (Dirty-check already handled before the file picker opened, via requestAction.)
+    loadJSON(f, function(newData){
+      var nm = f.name && /\.json$/i.test(f.name) ? f.name : (sanitizeName(f.name)+'.json');
+      beginWith(newData, nm);
+      setHasFile(true);   // opened from a real file -> header shows "saved" with the opened name
+      if(newData._meta && newData._meta.savedAt){
+        setLastSaved({ name:f.name, savedAt:new Date(newData._meta.savedAt), sizeKB:null, fromEmbedded:false });
+      } else {
+        setLastSaved(null);
+      }
+      const ns = computeStats(newData);
+      // brief, non-blocking confirmation via the auto-note line
+    });
+  }
+  function onAppendImport(e){
+    const f = e.target.files[0]; if(!f) return;
+    e.target.value = '';
+    loadJSON(f, function(incoming){
+      var inc = (incoming && incoming.titles) || [];
+      if(!Array.isArray(inc) || inc.length===0){
+        alert('That file has no sections to append.');
+        return;
+      }
+      var n = inc.length;
+      appendSections(inc);   // re-IDs everything, appends to the end, leaves filename as-is
+      // Newly appended sections start collapsed (consistent with load behaviour).
+      // The journal is now unsaved by design — content changed.
+      setBusyMsg('Added '+n+' section'+(n===1?'':'s')+' from '+f.name+' \u2014 review and save when ready.');
+      setTimeout(function(){ setBusyMsg(null); }, 3500);
+    });
+  }
+
+  const openCard = open
+    ? (function(){
+        var t = data.titles.find(function(x){return x.id===open.tid;});
+        return t ? t.cards.find(function(c){return c.id===open.cid;}) : null;
+      })()
+    : null;
+
+  // ----- Start screen (Word-style) -----
+  if(!started){
+    return (
+      <div className="start-screen">
+        <input type="file" accept="application/json,.json" ref={fileRef} onChange={onImport} style={{display:'none'}}/>
+        <div className="start-card">
+          <h1>Lifelong Learning <em>Journal</em><span className="version-chip">{APP_VERSION}</span></h1>
+          <p className="start-sub">A private, file-based notebook. Your work lives in JSON files you save and load — like documents in Word. This page is only the viewer.</p>
+          <div className="start-actions">
+            <button className="start-opt" onClick={startBlank}>
+              <span className="so-icon">➕</span>
+              <span className="so-title">Start blank</span>
+              <span className="so-desc">A fresh, empty journal</span>
+            </button>
+            <button className="start-opt" onClick={startLoad}>
+              <span className="so-icon">↑</span>
+              <span className="so-title">Open JSON…</span>
+              <span className="so-desc">Continue from a saved file</span>
+            </button>
+            <button className="start-opt" onClick={startTemplate}>
+              <span className="so-icon">✨</span>
+              <span className="so-title">Open demo template</span>
+              <span className="so-desc">See examples, then Save As your own</span>
+            </button>
+          </div>
+          <p className="start-foot">Tip: save often with &#8595; Save ALL. Your JSON file is your only backup — keep a copy somewhere safe.</p>
+          <p className="start-foot byline">Lifelong Learning Journal &middot; <b>&copy;&nbsp;2026&nbsp;Peter&nbsp;Lam</b></p>
+        </div>
+      </div>
+    );
+  }
+
+  return(
+    <div>
+      <div className="head">
+        <h1 className="head-title">Lifelong Learning <em>Journal</em></h1>
+        <div className="head-row2">
+          <p className="head-doc">
+            <span className="hd-name">{docName}</span>
+            {isDirty
+              ? <span className="hd-dirty" title="Unsaved changes">● unsaved</span>
+              : (hasFile ? <span className="hd-saved" title="No unsaved changes">saved</span> : null)}
+          </p>
+          <div className="tools">
+            {view==='sections' && <button className="btn b-sec b-sec-mini" onClick={addTitle} title="Add a new section">&#43;</button>}
+            <div className="view-toggle">
+              <button className={view==='sections'?'active':''} onClick={function(){setView('sections');}}>Sections</button>
+              <button className={view==='timeline'?'active':''} onClick={function(){setView('timeline');}}>Timeline</button>
+            </div>
+            <button className={'btn p'+(isDirty?' save-dirty-hint':'')} onClick={handleSave} title="Download all your data as a JSON file">&#8595; Save ALL</button>
+            <button className="btn b-part" onClick={openSavePart} title="Save only chosen sections to a separate JSON file">&#8595; Save part&#8230;</button>
+            <span className="tool-sep" aria-hidden="true"/>
+            <button className="btn b-new" onClick={actNewBlank} title="Start a new blank journal">&#43; New</button>
+            <button className="btn b-tmpl" onClick={actTemplate} title="Open the demo template">&#10022; Template</button>
+            <button className="btn b-open" onClick={actOpenJSON} title="Open a saved JSON file (replaces the current journal)">&#8593; Open JSON</button>
+            <button className="btn b-append" onClick={actAppendJSON} title="Append all sections from another JSON file to the end of this journal">&#8853; Append JSON</button>
+            <input type="file" accept="application/json,.json" ref={fileRef} onChange={onImport} style={{display:'none'}}/>
+            <input type="file" accept="application/json,.json" ref={appendRef} onChange={onAppendImport} style={{display:'none'}}/>
+            <button className="btn info-btn" title="About this journal" onClick={function(){setShowInfo(true);}}>?</button>
+          </div>
+        </div>
+      </div>
+
+      {view==='timeline'
+        ? <Timeline data={data} onOpenCard={function(tid,cid){setOpen({tid:tid,cid:cid});}}/>
+        : <div className="sections-grid">{data.titles.map(function(t, ti){return(
+        <div className={'title-block'+(t.open?' open':'')} key={t.id} style={{background:tintFor(t.id).bg, borderColor:tintFor(t.id).bd}}>
+          <div className="title-head" onClick={function(){toggleRow(t.id);}}>
+            <div className="th-top">
+              <span className="chev">&#9658;</span>
+              <span className="bar" style={{background:t.color}}/>
+              {editingTid===t.id
+                ? <input className="section-rename" autoFocus defaultValue={t.name}
+                    onClick={function(e){e.stopPropagation();}}
+                    onMouseDown={function(e){e.stopPropagation();}}
+                    onBlur={function(e){renameTitle(t.id, e.target.value);}}
+                    onKeyDown={function(e){if(e.key==='Enter'){e.target.blur();} else if(e.key==='Escape'){setEditingTid(null);}}}/>
+                : <h2 className="sec-title" title={t.name}>{t.name}</h2>}
+            </div>
+            <div className="th-bottom">
+              <span className="ct">{t.cards.length} card{t.cards.length===1?'':'s'}</span>
+              <span className="th-actions">
+                <button className="sec-move" title="Move section earlier" disabled={ti===0}
+                  onClick={function(e){e.stopPropagation(); if(ti>0) moveSection(t.id,-1);}}>&#9664;</button>
+                <button className="sec-move" title="Move section later" disabled={ti===data.titles.length-1}
+                  onClick={function(e){e.stopPropagation(); if(ti<data.titles.length-1) moveSection(t.id,1);}}>&#9654;</button>
+                <button className="sec-edit" title="Rename section" onClick={function(e){e.stopPropagation();setEditingTid(t.id);}}>&#9998;</button>
+                <button className="export-icon" title="Export section as Markdown"
+                  onClick={function(e){e.stopPropagation();exportMarkdown(sectionToMarkdown(t, true), t.name);}}>&#128221;</button>
+                <button className="export-icon" title="Export section as ZIP"
+                  onClick={function(e){e.stopPropagation();exportSectionAsZip(t, setBusyMsg);}}>&#128230;</button>
+                <button className="del-section" title="Delete section" onClick={function(e){deleteSection(t.id,e);}}>&#xd7;</button>
+              </span>
+            </div>
+            {!t.open && t.cards.length>0 && (function(){
+              var CAP = 12;                      // ~2 rows of thumbnails
+              var expanded = !!peekExpanded[t.id];
+              var hasMore = t.cards.length > CAP;
+              var shown = (expanded || !hasMore) ? t.cards : t.cards.slice(0, CAP);
+              return (
+                <div className="th-peek">
+                  {shown.map(function(c){return(
+                    <span key={c.id} className={'peek-thumb'+(c.hero?'':' ph')}
+                      title={c.name}
+                      style={c.hero?{backgroundImage:'url("'+c.hero+'")'}:{}}
+                      onClick={function(e){e.stopPropagation();setOpen({tid:t.id,cid:c.id});}}/>
+                  );})}
+                  {hasMore &&
+                    <button className="peek-more" title={expanded?'Show fewer':'Show all '+t.cards.length+' cards'}
+                      onClick={function(e){e.stopPropagation();togglePeek(t.id);}}>
+                      {expanded ? '\u2212' : ('\u2026 +'+(t.cards.length-CAP))}
+                    </button>}
+                </div>
+              );
+            })()}
+          </div>
+          <div className="title-body">
+            <div className="cardgrid">
+              {t.cards.map(function(c, ci){return(
+                <Card key={c.id} card={c}
+                  onOpen={function(){setOpen({tid:t.id,cid:c.id});}}
+                  onBack={function(){moveCard(t.id,c.id,-1);}}
+                  onFwd={function(){moveCard(t.id,c.id,1);}}
+                  canBack={ci>0}
+                  canFwd={ci<t.cards.length-1}/>
+              );})}
+              <div className="card add" onClick={function(){addCard(t.id);}}>
+                <div className="addnew"><span style={{fontSize:22}}>+</span><span>Add card</span></div>
+              </div>
+              <div className="card add card-addfrom" onClick={function(){openCopyInto(t.id);}}>
+                <div className="addnew"><span style={{fontSize:20}}>&#10697;</span><span>Add cards from&#8230;</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );})}</div>}
+
+      <div className="statusbar">
+        <div>
+          <span className="current-file">
+            &#128194; Loaded: <b>{currentFile.name}</b>
+            {currentFile.loadedAt && <span className="ts">at {fmtTime(currentFile.loadedAt)}</span>}
+          </span>
+          {lastSaved
+            ? <span className="saved-file">
+                &#128190; {lastSaved.fromEmbedded ? 'Last saved' : 'Saved'}: <b>{lastSaved.name}</b>
+                <span className="ts">at {fmtTime(lastSaved.savedAt)}{lastSaved.sizeKB?' \u00b7 '+lastSaved.sizeKB+' KB':''}</span>
+              </span>
+            : <span className="no-save">&#128190; Not saved yet this session</span>}
+          {isDirty && <span className="dirty-pill">unsaved changes</span>}
+        </div>
+        <div style={{marginTop:6}}>
+          <span className="v-version">{APP_VERSION}</span>
+          <span className="sep">|</span>
+          <span>{computeStats(data).sections} sections, {computeStats(data).cards} cards, {computeStats(data).entries} entries</span>
+          <span className="sep">|</span>
+          <span>{computeStats(data).photos} photos, {computeStats(data).audios} audio, {computeStats(data).vlinks} video links, {computeStats(data).weblinks} web links, {computeStats(data).docs} documents</span>
+          <span className="sep">|</span>
+          <span>tap <b style={{color:'var(--amber)'}}>?</b> top-right for sync help</span>
+        </div>
+      </div>
+
+      {openCard &&
+        <Journal
+          card={openCard}
+          sectionName={(data.titles.find(function(t){return t.id===open.tid;})||{}).name||''}
+          onChange={function(c){updCard(open.tid,open.cid,c);}}
+          onClose={function(){setOpen(null);}}/>}
+
+      {showInfo && <Info data={data} currentFile={currentFile} lastSaved={lastSaved} isDirty={isDirty} onClose={function(){setShowInfo(false);}}/>}
+      {showSavePart &&
+        <div className="scrim menu-scrim" onMouseDown={function(e){if(e.target===e.currentTarget)setShowSavePart(false);}}>
+          <div className="menu-dialog" onMouseDown={function(e){e.stopPropagation();}}>
+            <button className="modal-x" onClick={function(){setShowSavePart(false);}} title="Cancel">&#xd7;</button>
+            <h3>Save selected sections</h3>
+            <p className="menu-dialog-sub">
+              Tick the sections to save into a separate JSON file. Useful for splitting off one large section. Your full journal is untouched.
+            </p>
+            {(data.titles||[]).length===0
+              ? <p className="menu-dialog-sub" style={{fontStyle:'italic'}}>This journal has no sections yet.</p>
+              : <div className="part-list">
+                  {(data.titles||[]).map(function(t){
+                    var n=(t.cards||[]).length;
+                    return (
+                      <label key={t.id} className={'part-row'+(partSel[t.id]?' on':'')}>
+                        <input type="checkbox" checked={!!partSel[t.id]} onChange={function(){togglePart(t.id);}}/>
+                        <span className="part-name">{t.name||'(untitled section)'}</span>
+                        <span className="part-count">{n} card{n===1?'':'s'}</span>
+                      </label>
+                    );
+                  })}
+                </div>}
+            <div className="menu-dialog-actions" style={{marginTop:'16px'}}>
+              <button className="btn p mdg-primary" disabled={partSelectedIds().length===0} onClick={confirmSavePart}>
+                &#8595; Save {partSelectedIds().length>0?('('+partSelectedIds().length+')'):''}
+              </button>
+              <button className="btn" onClick={function(){setShowSavePart(false);}}>Cancel</button>
+            </div>
+          </div>
+        </div>}
+      {copyIntoTid &&
+        <div className="scrim menu-scrim" onMouseDown={function(e){if(e.target===e.currentTarget){setCopyIntoTid(null);}}}>
+          <div className="menu-dialog" onMouseDown={function(e){e.stopPropagation();}}>
+            <button className="modal-x" onClick={function(){setCopyIntoTid(null);}} title="Cancel">&#xd7;</button>
+            <h3>Add cards into &ldquo;{(data.titles.find(function(t){return t.id===copyIntoTid;})||{}).name||''}&rdquo;</h3>
+            <p className="menu-dialog-sub">
+              Tick any cards from any section to copy them here. Copies are independent &mdash; editing a copy never changes the original. Multiple picks keep their original top-to-bottom order.
+            </p>
+            <div className="part-list copy-list">
+              {(data.titles||[]).map(function(t){
+                if(!(t.cards||[]).length) return null;
+                return (
+                  <div key={t.id} className="copy-group">
+                    <div className="copy-group-name">{t.name||'(untitled section)'}{t.id===copyIntoTid?' \u00b7 (this section)':''}</div>
+                    {t.cards.map(function(c){
+                      var k=t.id+'|'+c.id;
+                      return (
+                        <label key={c.id} className={'part-row'+(copySel[k]?' on':'')}>
+                          <input type="checkbox" checked={!!copySel[k]} onChange={function(){toggleCopySel(t.id,c.id);}}/>
+                          <span className={'copy-thumb'+(c.hero?'':' ph')} style={c.hero?{backgroundImage:'url("'+c.hero+'")'}:{}}/>
+                          <span className="part-name">{c.name||'(untitled card)'}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="menu-dialog-actions" style={{marginTop:'16px'}}>
+              <button className="btn p mdg-primary" disabled={copySelectedIds().length===0} onClick={confirmCopyInto}>
+                &#10697; Copy {copySelectedIds().length>0?('('+copySelectedIds().length+')'):''} here
+              </button>
+              <button className="btn" onClick={function(){setCopyIntoTid(null);}}>Cancel</button>
+            </div>
+          </div>
+        </div>}
+      {menuPrompt &&
+        <div className="scrim menu-scrim" onMouseDown={function(e){if(e.target===e.currentTarget)dlgCancel();}}>
+          <div className="menu-dialog" onMouseDown={function(e){e.stopPropagation();}}>
+            <button className="modal-x" onClick={dlgCancel} title="Cancel">&#xd7;</button>
+            <h3>Save changes?</h3>
+            <p className="menu-dialog-sub">
+              This document has unsaved changes. Save before you {pendingLabelRef.current}?
+            </p>
+            <div className="menu-dialog-actions">
+              <button className="btn p mdg-primary" onClick={dlgSave}>&#8595; Save ALL, then continue</button>
+              <button className="btn mdg-danger" onClick={dlgDiscard}>Don't save — continue</button>
+              <button className="btn" onClick={dlgCancel}>Cancel</button>
+            </div>
+          </div>
+        </div>}
+      {busyMsg && <div className="export-busy">{busyMsg}</div>}
+      <div className="app-foot">Lifelong Learning Journal <span className="foot-ver">{APP_VERSION}</span></div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
