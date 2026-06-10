@@ -44,6 +44,17 @@
   .sections-grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
   @media(min-width:480px){.sections-grid{grid-template-columns:repeat(2,1fr)}}
   @media(min-width:900px){.sections-grid{grid-template-columns:repeat(4,1fr)}}
+  /* Dense Overview: 1 column on a narrow phone (portrait), 8 across from 480px up
+     (phone landscape + desktop). Tiles show only section name + card count. */
+  .overview-grid{display:grid;grid-template-columns:1fr;gap:8px;align-items:start}
+  @media(min-width:480px){.overview-grid{grid-template-columns:repeat(8,1fr)}}
+  .ov-tile{border-radius:12px;border:1px solid var(--line2);padding:9px 10px;cursor:pointer;
+    display:flex;flex-direction:column;gap:5px;min-height:58px;transition:transform .12s, box-shadow .12s}
+  .ov-tile:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.14)}
+  .ov-tile .ov-bar{height:3px;border-radius:2px;width:26px;margin-bottom:1px}
+  .ov-tile .ov-name{font-family:'Fraunces',serif;font-weight:500;font-size:12.5px;line-height:1.2;letter-spacing:-.2px;color:var(--ink);
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .ov-tile .ov-count{font-size:10.5px;color:var(--dim);font-family:'Spline Sans',sans-serif}
   .title-block{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);overflow:hidden;box-shadow:0 2px 10px -6px rgba(120,90,30,.25)}
   .title-head{display:flex;flex-direction:column;gap:7px;padding:11px 12px;cursor:pointer;user-select:none}
   .title-head:hover{background:rgba(255,255,255,.015)}
@@ -442,6 +453,8 @@
   .head .btn.b-new{background:var(--c-new)}  .head .btn.b-tmpl{background:var(--c-tmpl)}
   .head .btn.b-open{background:var(--c-open)}
   .head .btn.b-append{background:#e8741e}
+  .head .btn.b-overview{background:#5b6b7a}
+  @media(max-width:479px){.ov-toggle{display:none}}
   .head .btn.b-sec{background:#d9480f}
   .head .btn.b-sec-mini{padding:6px 11px;font-size:16px;font-weight:700;line-height:1;border-radius:9px}
   .head .info-btn{background:var(--c-info);color:#fff}
@@ -1766,6 +1779,34 @@ function App(){
     on(); // set once on mount in case the initial guess differed
     return function(){ window.removeEventListener('resize', on); };
   }, []);
+  // Dense "Overview" mode (8-across, name + count only) for large journals.
+  // Set true on load when a journal has >8 sections; toggled by the user.
+  const [overview, setOverview] = useState(false);
+  // After drilling from Overview to the normal board, scroll this section's row
+  // to the top. Its column position is unchanged (the grid renders in data order).
+  const scrollToRef = useRef(null);
+  useEffect(function(){
+    if(overview){
+      // Entering Overview: always show the dense grid from the top (a previous
+      // drill may have left the page scrolled down).
+      requestAnimationFrame(function(){ window.scrollTo({top:0, behavior:'auto'}); });
+      return;
+    }
+    if(scrollToRef.current){
+      var id = scrollToRef.current; scrollToRef.current = null;
+      // Drilling to a section: scroll it just below the sticky header. Using
+      // scrollIntoView({block:'start'}) would tuck it UNDER the header, so the
+      // next row would appear at the visible top — instead compute the offset.
+      requestAnimationFrame(function(){
+        var el = document.getElementById('sec-'+id);
+        if(!el) return;
+        var head = document.querySelector('.head');
+        var headH = head ? head.getBoundingClientRect().height : 0;
+        var y = el.getBoundingClientRect().top + window.pageYOffset - headH - 8;
+        window.scrollTo({top: Math.max(0, y), behavior:'smooth'});
+      });
+    }
+  }, [overview]);
   const cleanDataRef = useRef(null);
   const cleanJsonRef = useRef(null);
   const fileRef = useRef();
@@ -1814,6 +1855,8 @@ function App(){
     setPeekExpanded({});
     setDocName(name);
     setCurrentFile({name:name, loadedAt:new Date()});
+    // Large journals (>8 sections) open in dense Overview; others in the normal board.
+    setOverview((displayData.titles||[]).length > 8);
     setStarted(true);
   }
   function startBlank(){ beginWith(blankData(), 'Untitled-Journal.json'); setLastSaved(null); setHasFile(false); }
@@ -2182,6 +2225,10 @@ function App(){
             <button className="btn b-append" onClick={actAppendJSON} title="Append all sections from another JSON file to the end of this journal">&#8853; Append JSON</button>
             <input type="file" accept="application/json,.json" ref={fileRef} onChange={onImport} style={{display:'none'}}/>
             <input type="file" accept="application/json,.json" ref={appendRef} onChange={onAppendImport} style={{display:'none'}}/>
+            {view==='sections' && data.titles.length>8 &&
+              <button className="btn b-overview ov-toggle" onClick={function(){setOverview(function(v){return !v;});}}
+                title={overview?'Switch to the normal board':'Dense overview of all sections'}>
+                {overview ? '\u229f Normal' : '\u229e Overview'}</button>}
             <button className="btn info-btn" title="About this journal" onClick={function(){setShowInfo(true);}}>?</button>
           </div>
         </div>
@@ -2189,8 +2236,19 @@ function App(){
 
       {view==='timeline'
         ? <Timeline data={data} onOpenCard={function(tid,cid){setOpen({tid:tid,cid:cid});}}/>
+        : overview
+        ? <div className="overview-grid">{data.titles.map(function(t){return(
+            <div className="ov-tile" key={t.id}
+              style={{background:tintFor(t.id).bg, borderColor:tintFor(t.id).bd}}
+              title={t.name}
+              onClick={function(){ scrollToRef.current = t.id; setOverview(false); }}>
+              <span className="ov-bar" style={{background:t.color}}/>
+              <span className="ov-name">{t.name}</span>
+              <span className="ov-count">{t.cards.length} card{t.cards.length===1?'':'s'}</span>
+            </div>
+          );})}</div>
         : <div className="sections-grid">{data.titles.map(function(t, ti){return(
-        <div className={'title-block'+(t.open?' open':'')} key={t.id} style={{background:tintFor(t.id).bg, borderColor:tintFor(t.id).bd}}>
+        <div className={'title-block'+(t.open?' open':'')} key={t.id} id={'sec-'+t.id} style={{background:tintFor(t.id).bg, borderColor:tintFor(t.id).bd}}>
           <div className="title-head" onClick={function(){toggleRow(t.id);}}>
             <div className="th-top">
               <span className="chev">&#9658;</span>
